@@ -1,1 +1,17 @@
 export * from './matching/index.js';
+export type {
+  LatestTrack,
+  Storage,
+  StoredTrack,
+  TrackRow,
+} from './storage/types.js';
+export { createSqliteStorage, type SqliteStorageOptions } from './storage/sqlite.js';
+export { SCHEMA_STATEMENTS } from './storage/schema.js';
+export { seedStorage, type SeedResult } from './storage/seed.js';
+export type {
+  DemoDataset,
+  DemoPlaylistTrack,
+  DemoReviewCandidate,
+  DemoReviewItem,
+} from './fixtures/demo.js';
+export { buildDemoDataset } from './fixtures/demo.js';

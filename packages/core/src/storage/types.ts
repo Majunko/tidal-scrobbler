@@ -1,0 +1,47 @@
+/** A track row as stored in the listening-history table. */
+export interface TrackRow {
+  artist: string;
+  name: string;
+  album?: string | null;
+  date?: string | null;
+}
+
+/** The two fields needed for matching (kept small on purpose). */
+export interface StoredTrack {
+  name: string;
+  artist: string;
+}
+
+/** Most recent stored track, used for "last scrobble" summaries. */
+export interface LatestTrack {
+  artist: string;
+  album: string;
+  name: string;
+  date: string;
+}
+
+/**
+ * Storage contract shared by the CLI and the web app.
+ *
+ * Implementations are async so a hosted Postgres backend can be added later
+ * without touching callers.
+ */
+export interface Storage {
+  connect(): Promise<void>;
+  close(): Promise<void>;
+  ensureSchema(): Promise<void>;
+
+  /** Insert tracks, ignoring ones already present (normalized artist + title). */
+  upsertTracks(tracks: TrackRow[]): Promise<number>;
+  getTracks(): Promise<StoredTrack[]>;
+  getLatestTrack(): Promise<LatestTrack | null>;
+  trackExists(artist: string, name: string): Promise<boolean>;
+
+  /** Last imported timestamp (Unix seconds) for a source, or null. */
+  importCursor(source: string): Promise<number | null>;
+  setImportCursor(source: string, epochSeconds: number): Promise<void>;
+
+  getConfig(key: string): Promise<string | null>;
+  setConfig(key: string, value: string): Promise<void>;
+  getAllConfig(): Promise<Record<string, string>>;
+}
