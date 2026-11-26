@@ -13,9 +13,30 @@ export type {
 export { buildDemoDataset } from './fixtures/demo.js';
 export { chunkArray } from './utils/chunk.js';
 export { parseTrackLine, type ParsedTrackLine } from './utils/track-line.js';
+export { sleep } from './utils/sleep.js';
 export {
   createSecretBox,
   loadOrCreateKey,
   timingSafeEqualString,
   type SecretBox,
 } from './crypto/secret-box.js';
+export {
+  joinArtists,
+  planCleanup,
+  runCleanup,
+  sortArtistString,
+  type CleanupOptions,
+  type CleanupPlan,
+  type CleanupResult,
+  type PlaylistSong,
+} from './jobs/cleanup.js';
+export type { FetchHistoryResult, HistoryFetchOptions, HistoryTrack } from './history/types.js';
+export { fetchLastfmHistory, type LastfmOptions } from './history/lastfm.js';
+export { fetchListenbrainzHistory, type ListenbrainzOptions } from './history/listenbrainz.js';
+export {
+  importHistory,
+  type HistorySource,
+  type HistorySourceConfig,
+  type ImportHistoryOptions,
+  type ImportHistoryResult,
+} from './history/import.js';

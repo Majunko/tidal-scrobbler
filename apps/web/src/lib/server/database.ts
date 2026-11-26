@@ -42,3 +42,11 @@ export const getDemoContext = (): Promise<{ storage: Storage; dataset: DemoDatas
   }
   return demo;
 };
+
+/** Throw away the demo database so the next run starts from a clean playlist. */
+export const resetDemoContext = async (): Promise<void> => {
+  if (!demo) return;
+  const { storage } = await demo;
+  await storage.close();
+  demo = null;
+};

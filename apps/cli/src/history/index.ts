@@ -1,9 +1,7 @@
-import type { Storage } from '@tidal/core';
+import { importHistory as runImport } from '@tidal/core';
+import type { HistorySourceConfig, ImportHistoryResult, Storage } from '@tidal/core';
 import type { CliConfig } from '../config.js';
 import { sleep } from '../progress.js';
-import { fetchLastfmHistory } from './lastfm.js';
-import { fetchListenbrainzHistory } from './listenbrainz.js';
-import type { FetchHistoryResult } from './types.js';
 
 export interface ImportHistoryOptions {
   storage: Storage;
@@ -15,73 +13,35 @@ export interface ImportHistoryOptions {
   onPage?: (page: number, total: number) => void;
 }
 
-export interface ImportHistoryResult {
-  source: string;
-  fetched: number;
-  inserted: number;
-  complete: boolean;
-  cursor: number | null;
-}
+/** Build the core history config from the CLI environment. */
+const toHistoryConfig = (config: CliConfig): HistorySourceConfig =>
+  config.source === 'listenbrainz'
+    ? {
+        source: 'listenbrainz',
+        username: config.listenbrainz?.username ?? '',
+        token: config.listenbrainz?.token ?? null,
+      }
+    : {
+        source: 'lastfm',
+        username: config.lastfm?.username ?? '',
+        apiKey: config.lastfm?.apiKey ?? '',
+      };
 
-/**
- * Fetch new listens since the stored cursor and upsert them.
- *
- * The cursor only advances when the fetch completed, so a partial run is
- * retried from the same point instead of silently skipping history.
- */
 export const importHistory = async ({
   storage,
   config,
   fetchImpl,
   sleepImpl = sleep,
-  onLog = () => {},
+  onLog,
   onProgress,
   onPage,
-}: ImportHistoryOptions): Promise<ImportHistoryResult> => {
-  const source = config.source;
-  const storedCursor = await storage.importCursor(source);
-  const fromEpoch = storedCursor ?? 0;
-
-  const result: FetchHistoryResult =
-    source === 'listenbrainz'
-      ? await fetchListenbrainzHistory({
-          username: config.listenbrainz?.username ?? '',
-          token: config.listenbrainz?.token ?? null,
-          fromEpoch,
-          fetchImpl,
-          sleepImpl,
-          onProgress,
-          onPage,
-        })
-      : await fetchLastfmHistory({
-          username: config.lastfm?.username ?? '',
-          apiKey: config.lastfm?.apiKey ?? '',
-          fromEpoch,
-          fetchImpl,
-          sleepImpl,
-          onProgress,
-          onPage,
-        });
-
-  onLog(`Fetched ${result.tracks.length} track(s) from ${source}.`);
-
-  // Save oldest -> newest so `getLatestTrack()` reflects the real last listen.
-  const inserted = await storage.upsertTracks([...result.tracks].reverse());
-  onLog(`Inserted ${inserted} new track(s).`);
-
-  let cursor: number | null = storedCursor;
-  if (result.complete) {
-    if (result.tracks.length > 0) {
-      cursor = Math.max(
-        ...result.tracks.map((track) => Math.floor(new Date(track.date).getTime() / 1000)),
-      );
-    } else {
-      cursor = Math.floor(Date.now() / 1000);
-    }
-    await storage.setImportCursor(source, cursor);
-  } else {
-    onLog('Fetch did not complete; import cursor left unchanged.');
-  }
-
-  return { source, fetched: result.tracks.length, inserted, complete: result.complete, cursor };
-};
+}: ImportHistoryOptions): Promise<ImportHistoryResult> =>
+  runImport({
+    storage,
+    config: toHistoryConfig(config),
+    fetchImpl,
+    sleepImpl,
+    onLog,
+    onProgress,
+    onPage,
+  });

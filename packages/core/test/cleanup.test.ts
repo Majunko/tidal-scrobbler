@@ -5,7 +5,7 @@ import {
   createFakeTidalClient,
   createSqliteStorage,
   seedStorage,
-} from '@tidal/core';
+} from '../src/index.js';
 import { planCleanup, runCleanup, sortArtistString } from '../src/jobs/cleanup.js';
 import type { PlaylistSong } from '../src/jobs/cleanup.js';
 

@@ -1,4 +1,4 @@
-import { sleep } from '../progress.js';
+import { sleep } from '../utils/sleep.js';
 import type { FetchHistoryResult, HistoryFetchOptions, HistoryTrack } from './types.js';
 
 const USER_AGENT = 'LastFMScrobbler/1.0 (https://github.com/Majunko/tidal_scrobbler_cli)';

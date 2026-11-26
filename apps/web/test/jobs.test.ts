@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  buildDemoDataset,
+  createDemoTidalClient,
+  createSqliteStorage,
+  seedStorage,
+  type Storage,
+} from '@tidal/core';
+import {
+  getActiveJobSnapshot,
+  getJobSnapshot,
+  startCleanup,
+  subscribeJob,
+  type JobSnapshot,
+} from '../src/lib/server/jobs';
+
+const waitFor = (id: string): Promise<JobSnapshot> =>
+  new Promise((resolve) => {
+    const done = (snapshot: JobSnapshot) => snapshot.status !== 'running';
+
+    const current = getJobSnapshot(id);
+    if (current && done(current)) {
+      resolve(current);
+      return;
+    }
+
+    const unsubscribe = subscribeJob(id, (snapshot) => {
+      if (!done(snapshot)) return;
+      unsubscribe();
+      resolve(snapshot);
+    });
+
+    // The job may have finished between the first read and subscribing.
+    const latest = getJobSnapshot(id);
+    if (latest && done(latest)) {
+      unsubscribe();
+      resolve(latest);
+    }
+  });
+
+let storage: Storage;
+
+beforeEach(async () => {
+  storage = createSqliteStorage({ path: ':memory:' });
+  await seedStorage(storage, buildDemoDataset());
+});
+
+afterEach(async () => {
+  await storage.close();
+});
+
+describe('cleanup job', () => {
+  it('runs the demo playlist end to end', async () => {
+    const tidal = createDemoTidalClient({ latencyMs: 0 });
+    const job = startCleanup({
+      storage,
+      tidal,
+      playlistId: 'demo-playlist',
+      history: null,
+    });
+
+    expect(job.status).toBe('running');
+    expect(getActiveJobSnapshot()?.id).toBe(job.id);
+
+    const final = await waitFor(job.id);
+
+    expect(final.status).toBe('done');
+    expect(final.error).toBeNull();
+    expect(final.result).toMatchObject({
+      fetched: 0,
+      inserted: 0,
+      listened: 90,
+      removed: 90,
+      survivors: 30,
+    });
+    expect(getActiveJobSnapshot()).toBeNull();
+  });
+
+  it('walks through the phases in order', async () => {
+    const tidal = createDemoTidalClient({ latencyMs: 0 });
+    const phases: string[] = [];
+    const job = startCleanup({ storage, tidal, playlistId: 'demo-playlist', history: null });
+    subscribeJob(job.id, (snapshot) => phases.push(snapshot.phase));
+
+    await waitFor(job.id);
+
+    expect(phases).toContain('playlist');
+    expect(phases).toContain('matching');
+    expect(phases).toContain('removing');
+    expect(phases[phases.length - 1]).toBe('done');
+  });
+
+  it('returns the running job instead of starting a second one', async () => {
+    const tidal = createDemoTidalClient({ latencyMs: 5 });
+    const first = startCleanup({ storage, tidal, playlistId: 'demo-playlist', history: null });
+    const second = startCleanup({ storage, tidal, playlistId: 'demo-playlist', history: null });
+
+    expect(second.id).toBe(first.id);
+    await waitFor(first.id);
+  });
+
+  it('records an error when Tidal fails', async () => {
+    const tidal = createDemoTidalClient({ latencyMs: 0 });
+    tidal.getPlaylistItems = async () => {
+      throw new Error('HTTP 500 boom');
+    };
+
+    const job = startCleanup({ storage, tidal, playlistId: 'demo-playlist', history: null });
+    const final = await waitFor(job.id);
+
+    expect(final.status).toBe('error');
+    expect(final.error).toContain('boom');
+    expect(final.message).toBe('Job failed');
+    expect(getActiveJobSnapshot()).toBeNull();
+  });
+
+  it('reports a 404-able unknown job as null', () => {
+    expect(getJobSnapshot('nope')).toBeNull();
+  });
+});

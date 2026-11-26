@@ -2,6 +2,7 @@ import {
   createSecretBox,
   createTidalClient,
   loadOrCreateKey,
+  type HistorySourceConfig,
   type SecretBox,
   type Storage,
   type TidalPort,
@@ -195,6 +196,31 @@ export const saveHistorySource = async (
 
 export const completeOnboarding = async (ctx: SettingsContext): Promise<void> => {
   await ctx.storage.setConfig(CONFIG.onboarding, 'true');
+};
+
+export const loadHistoryConfig = async (
+  ctx: SettingsContext,
+): Promise<HistorySourceConfig | null> => {
+  const source = await ctx.storage.getConfig(CONFIG.source);
+
+  if (source === 'listenbrainz') {
+    const username = await ctx.storage.getConfig(CONFIG.listenbrainzUsername);
+    if (!username) return null;
+    return {
+      source: 'listenbrainz',
+      username,
+      token: await readSecret(ctx, SECRET.listenbrainzToken),
+    };
+  }
+
+  if (source === 'lastfm') {
+    const username = await ctx.storage.getConfig(CONFIG.lastfmUsername);
+    const apiKey = await readSecret(ctx, SECRET.lastfmApiKey);
+    if (!username || !apiKey) return null;
+    return { source: 'lastfm', username, apiKey };
+  }
+
+  return null;
 };
 
 /** Tidal client wired to the stored, encrypted credentials and tokens. */

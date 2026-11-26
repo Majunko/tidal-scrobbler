@@ -1,9 +1,6 @@
-import {
-  compareSongsAlreadyListened,
-  findDuplicateTracks,
-  type Storage,
-  type TidalPort,
-} from '@tidal/core';
+import { compareSongsAlreadyListened, findDuplicateTracks } from '../matching/index.js';
+import type { Storage } from '../storage/types.js';
+import type { TidalPort } from '../tidal/types.js';
 
 export interface PlaylistSong {
   id: string;

@@ -1,8 +1,7 @@
 import { writeFileSync } from 'node:fs';
-import { TokenBucket, createSqliteStorage, createTidalClient } from '@tidal/core';
+import { TokenBucket, createSqliteStorage, createTidalClient, runCleanup } from '@tidal/core';
 import { loadConfig } from '../config.js';
 import { importHistory } from '../history/index.js';
-import { runCleanup } from '../jobs/cleanup.js';
 import { printSameLine } from '../progress.js';
 import { createEnvTokenStore } from '../token-store.js';
 
