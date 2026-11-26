@@ -1,4 +1,5 @@
 export * from './matching/index.js';
+export * from './tidal/index.js';
 export type {
   LatestTrack,
   Storage,
@@ -15,3 +16,4 @@ export type {
   DemoReviewItem,
 } from './fixtures/demo.js';
 export { buildDemoDataset } from './fixtures/demo.js';
+export { chunkArray } from './utils/chunk.js';
