@@ -90,9 +90,7 @@ describe('titleNormalize', () => {
   });
 
   it('keeps mix content so different versions stay distinct', () => {
-    expect(titleNormalize('Track (Original Mix)')).not.toBe(
-      titleNormalize('Track (Extended Mix)'),
-    );
+    expect(titleNormalize('Track (Original Mix)')).not.toBe(titleNormalize('Track (Extended Mix)'));
   });
 
   it('collapses duplicated whitespace left by removed markers', () => {

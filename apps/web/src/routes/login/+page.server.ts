@@ -27,7 +27,10 @@ export const actions: Actions = {
     const password = String(form.get('password') ?? '');
 
     if (!config.authPassword || !verifyPassword(password, config.authPassword)) {
-      return fail(400, { error: 'Wrong password', next: safeNext(String(form.get('next') ?? '/')) });
+      return fail(400, {
+        error: 'Wrong password',
+        next: safeNext(String(form.get('next') ?? '/')),
+      });
     }
 
     cookies.set(SESSION_COOKIE, createSessionToken(config.dataDir), {

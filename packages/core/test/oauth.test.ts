@@ -24,9 +24,7 @@ describe('createPkcePair', () => {
     const { verifier, challenge } = createPkcePair(random);
 
     const expectedVerifier = base64Url(Buffer.alloc(32, 7));
-    const expectedChallenge = base64Url(
-      createHash('sha256').update(expectedVerifier).digest(),
-    );
+    const expectedChallenge = base64Url(createHash('sha256').update(expectedVerifier).digest());
 
     expect(verifier).toBe(expectedVerifier);
     expect(challenge).toBe(expectedChallenge);
@@ -111,9 +109,9 @@ describe('exchangeAuthorizationCode', () => {
     expect(body.get('code')).toBe('code-1');
     expect(body.get('code_verifier')).toBe('verifier-1');
     expect(body.get('redirect_uri')).toBe('http://localhost:3000/callback');
-    expect((call?.init.headers as Record<string, string>).Authorization).toBe(
-      `Basic ${Buffer.from('cid:secret').toString('base64')}`,
-    );
+    expect(call?.init.headers).toMatchObject({
+      Authorization: `Basic ${Buffer.from('cid:secret').toString('base64')}`,
+    });
   });
 
   it('rejects when the token endpoint fails', async () => {

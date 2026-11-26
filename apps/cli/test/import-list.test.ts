@@ -44,12 +44,9 @@ const setup = (content: string) => {
 
 describe('runImportList', () => {
   it('classifies imported, review and not-found lines', async () => {
-    const { dir, source } = setup([
-      'Säurebad - Deat Marotta',
-      'Grey - Kölsch',
-      'Oblivion - Nobody',
-      '',
-    ].join('\n'));
+    const { dir, source } = setup(
+      ['Säurebad - Deat Marotta', 'Grey - Kölsch', 'Oblivion - Nobody', ''].join('\n'),
+    );
 
     const added: string[] = [];
     const tidal = stubTidal({
@@ -59,7 +56,13 @@ describe('runImportList', () => {
         if (normalized.includes('säurebad')) return [candidate()];
         if (normalized.includes('grey')) {
           return [
-            candidate({ id: 'g1', title: 'Grey', version: '', fullTitle: 'Grey', artists: ['Kölsch'] }),
+            candidate({
+              id: 'g1',
+              title: 'Grey',
+              version: '',
+              fullTitle: 'Grey',
+              artists: ['Kölsch'],
+            }),
             candidate({
               id: 'g2',
               title: 'Grey',
@@ -90,7 +93,9 @@ describe('runImportList', () => {
     expect(readFileSync(join(dir, 'tidal_imported.txt'), 'utf8').trim()).toBe(
       'Säurebad - Deat Marotta',
     );
-    expect(readFileSync(join(dir, 'tidal_needs_review.txt'), 'utf8')).toContain('SOURCE: Grey - Kölsch');
+    expect(readFileSync(join(dir, 'tidal_needs_review.txt'), 'utf8')).toContain(
+      'SOURCE: Grey - Kölsch',
+    );
     expect(readFileSync(join(dir, 'tidal_not_found.txt'), 'utf8').trim()).toBe('Oblivion - Nobody');
     expect(existsSync(source)).toBe(false);
   });

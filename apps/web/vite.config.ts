@@ -1,7 +1,7 @@
 import adapter from '@sveltejs/adapter-node';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   plugins: [
@@ -10,9 +10,10 @@ export default defineConfig({
       adapter: adapter({ out: 'build' }),
     }),
   ],
-  // @tidal/core ships compiled JS that imports node:sqlite; keep it external so
-  // Vite never tries to bundle a Node builtin into the SSR graph.
+  // Bundle @tidal/core into the server output instead of leaving it external:
+  // its `node:sqlite` import stays a Node builtin, and the runtime image needs
+  // no workspace symlinks. Simpler Docker, same behaviour.
   ssr: {
-    external: ['@tidal/core'],
+    noExternal: ['@tidal/core'],
   },
 });

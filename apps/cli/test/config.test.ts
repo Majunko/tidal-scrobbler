@@ -32,8 +32,10 @@ describe('loadConfig', () => {
   });
 
   it('requires a history source', () => {
-    const { LASTFM_USERNAME, LASTFM_API_KEY, ...rest } = baseEnv;
-    expect(() => loadConfig(rest)).toThrow(/LASTFM_USERNAME\/LASTFM_API_KEY or LISTENBRAINZ_USERNAME/);
+    const { LASTFM_USERNAME: _username, LASTFM_API_KEY: _apiKey, ...rest } = baseEnv;
+    expect(() => loadConfig(rest)).toThrow(
+      /LASTFM_USERNAME\/LASTFM_API_KEY or LISTENBRAINZ_USERNAME/,
+    );
   });
 
   it('leaves Beatport optional', () => {

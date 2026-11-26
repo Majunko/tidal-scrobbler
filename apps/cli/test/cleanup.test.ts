@@ -36,10 +36,7 @@ describe('planCleanup', () => {
   });
 
   it('removes a duplicate occurrence even when the track is not listened', () => {
-    const playlist = [
-      song('t1', 'a', 'Unheard', 'X'),
-      song('t1', 'b', 'Unheard', 'X'),
-    ];
+    const playlist = [song('t1', 'a', 'Unheard', 'X'), song('t1', 'b', 'Unheard', 'X')];
     const plan = planCleanup(playlist, []);
 
     expect(plan.listened).toEqual([]);
@@ -49,10 +46,7 @@ describe('planCleanup', () => {
   });
 
   it('does not remove the same item twice when it is both listened and duplicate', () => {
-    const playlist = [
-      song('t1', 'a', 'Strobe', 'deadmau5'),
-      song('t1', 'b', 'Strobe', 'deadmau5'),
-    ];
+    const playlist = [song('t1', 'a', 'Strobe', 'deadmau5'), song('t1', 'b', 'Strobe', 'deadmau5')];
     const plan = planCleanup(playlist, [{ name: 'Strobe', artist: 'deadmau5' }]);
 
     expect(plan.toRemove).toHaveLength(2);

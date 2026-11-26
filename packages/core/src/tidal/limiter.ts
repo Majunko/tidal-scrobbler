@@ -46,10 +46,7 @@ export class TokenBucket implements RateLimiter {
   async acquire(): Promise<void> {
     for (;;) {
       const now = this.now();
-      this.creditMs = Math.min(
-        this.capacityMs,
-        this.creditMs + Math.max(0, now - this.last),
-      );
+      this.creditMs = Math.min(this.capacityMs, this.creditMs + Math.max(0, now - this.last));
       this.last = now;
 
       if (this.creditMs >= this.refillMsPerToken) {

@@ -9,11 +9,7 @@ const escapeValue = (value: string): string =>
  * The original CLI only rewrote existing keys; appending makes the OAuth
  * command work on a fresh file.
  */
-export const updateEnvVariable = (
-  key: string,
-  value: string,
-  filePath = '.env',
-): void => {
+export const updateEnvVariable = (key: string, value: string, filePath = '.env'): void => {
   const content = existsSync(filePath) ? readFileSync(filePath, 'utf8') : '';
   const line = `${key}='${escapeValue(value)}'`;
   const pattern = new RegExp(`^${key}=.*`, 'm');

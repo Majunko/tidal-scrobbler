@@ -74,9 +74,7 @@ export const runScraper = async (): Promise<number> => {
   }
 
   if (all.length) {
-    const content = all
-      .map((track) => `${track.name} - ${track.artist.join(', ')}`)
-      .join('\n');
+    const content = all.map((track) => `${track.name} - ${track.artist.join(', ')}`).join('\n');
     fs.writeFileSync(SCRAPED_FILE, `${content}\n`);
   } else {
     console.warn(`Skipping write to ${SCRAPED_FILE}: no tracks fetched.`);

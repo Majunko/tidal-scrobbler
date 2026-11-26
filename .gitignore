@@ -10,6 +10,8 @@ data/
 !.env.example
 .DS_Store
 coverage/
+.pnpm-store/
+pnpm-debug.log*
 
 # SvelteKit build artefacts
 .svelte-kit/

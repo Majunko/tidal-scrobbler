@@ -2,15 +2,14 @@
   "name": "@tidal/cli",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "description": "Command line front-end for tidal-scrobbler",
   "bin": {
     "tidal-scrobbler": "./dist/bin/start.js"
   },
+  "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
     "start": "node --env-file=.env dist/bin/start.js",
     "migrate": "node --env-file=.env dist/bin/migrate.js",
     "oauth": "node --env-file=.env dist/bin/oauth.js",
@@ -18,7 +17,10 @@
     "check": "node --env-file=.env dist/bin/check.js"
   },
   "dependencies": {
-    "@tidal/core": "*",
+    "@tidal/core": "workspace:*",
     "axios": "^1.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
   }
 }

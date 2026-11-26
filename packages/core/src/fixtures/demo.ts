@@ -173,11 +173,14 @@ export const buildDemoDataset = (): DemoDataset => {
     if (source) duplicates.push({ ...source, id: `sp-dup-${position + 1}` });
   }
 
-  const unlistened: DemoPlaylistTrack[] = Array.from({ length: UNLISTENED_COUNT }, (_, position) => ({
-    id: `sp-new-${position + 1}`,
-    name: `Unreleased ${String(position + 1).padStart(2, '0')}`,
-    artist: 'Demo Collective',
-  }));
+  const unlistened: DemoPlaylistTrack[] = Array.from(
+    { length: UNLISTENED_COUNT },
+    (_, position) => ({
+      id: `sp-new-${position + 1}`,
+      name: `Unreleased ${String(position + 1).padStart(2, '0')}`,
+      artist: 'Demo Collective',
+    }),
+  );
 
   return {
     tracks,

@@ -172,7 +172,10 @@ export const createTidalClient = (options: TidalClientOptions): TidalPort => {
     } catch {
       // Body is not JSON: fall back to the status only.
     }
-    return new TidalApiError(`HTTP ${response.status}${detail ? ` ${detail}` : ''}`, response.status);
+    return new TidalApiError(
+      `HTTP ${response.status}${detail ? ` ${detail}` : ''}`,
+      response.status,
+    );
   };
 
   const performFetch = async (path: string, requestOptions: RequestOptions): Promise<Response> => {
@@ -244,9 +247,10 @@ export const createTidalClient = (options: TidalClientOptions): TidalPort => {
         if (item.id === undefined) continue;
         items.push({
           id: String(item.id),
-          itemId: item.meta?.itemId === undefined || item.meta.itemId === null
-            ? null
-            : String(item.meta.itemId),
+          itemId:
+            item.meta?.itemId === undefined || item.meta.itemId === null
+              ? null
+              : String(item.meta.itemId),
         });
       }
       nextPath = data?.links?.next ?? null;

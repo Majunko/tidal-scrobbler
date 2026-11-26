@@ -37,14 +37,18 @@ describe('upsertTracks', () => {
 
   it('deduplicates across diacritics and case', async () => {
     expect(await storage.upsertTracks([{ name: 'Feles', artist: 'Uvall' }])).toBe(1);
-    expect(
-      await storage.upsertTracks([{ name: 'Fe\u0304le\u0304s', artist: 'Uv\u00e4ll' }]),
-    ).toBe(0);
+    expect(await storage.upsertTracks([{ name: 'Fe\u0304le\u0304s', artist: 'Uv\u00e4ll' }])).toBe(
+      0,
+    );
   });
 
   it('deduplicates across version-marker formatting', async () => {
-    expect(await storage.upsertTracks([{ name: 'Strobe (Radio Edit)', artist: 'deadmau5' }])).toBe(1);
-    expect(await storage.upsertTracks([{ name: 'Strobe [Radio Edit]', artist: 'deadmau5' }])).toBe(0);
+    expect(await storage.upsertTracks([{ name: 'Strobe (Radio Edit)', artist: 'deadmau5' }])).toBe(
+      1,
+    );
+    expect(await storage.upsertTracks([{ name: 'Strobe [Radio Edit]', artist: 'deadmau5' }])).toBe(
+      0,
+    );
   });
 
   it('keeps distinct mixes as distinct tracks', async () => {

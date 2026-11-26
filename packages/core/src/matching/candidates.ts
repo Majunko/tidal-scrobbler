@@ -37,12 +37,15 @@ const normalizeTitle = normalizeTitleKey;
  * keeping the inner content.
  */
 export const cleanQuery = (text?: string | null): string =>
-  stripInvisible(text).replace(/[\[\](){}]/g, ' ').replace(/\s+/g, ' ').trim();
+  stripInvisible(text)
+    .replace(/[()[\]{}]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Stricter fallback query that drops parenthetical groups entirely. */
 export const dropParenGroups = (text?: string | null): string =>
   stripInvisible(text)
-    .replace(/[\[\(][^\]\)]*[\]\)]/g, ' ')
+    .replace(/(?:\[|\()(?:[^\])])*(?:\]|\))/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -55,7 +58,7 @@ export const diacriticless = (text?: string | null): string =>
  */
 export const stripMixMarkers = (title?: string | null): string => {
   let value = stripInvisible(title);
-  value = value.replace(/[\[\(][^\]\)]*[\]\)]/g, (match) =>
+  value = value.replace(/(?:\[|\()(?:[^\])])*(?:\]|\))/g, (match) =>
     MIX_KEYWORDS.test(match) ? ' ' : match,
   );
   value = value.replace(/\s*[-–—]\s*[^-–—]+$/g, (match) =>
@@ -64,14 +67,13 @@ export const stripMixMarkers = (title?: string | null): string => {
   return value.replace(/\s+/g, ' ').trim();
 };
 
-const escapeRegExp = (text: string): string =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const candidateVersionText = (track: CandidateTrack): string => {
   if (track.version) return track.version;
   const match = normalizeTitle(track.title).match(/\[[^\]]*\]$/);
   if (!match) return '';
-  const inner = match[0].replace(/[\[\]]/g, '');
+  const inner = match[0].replace(/\[|\]/g, '');
   return MIX_KEYWORDS.test(inner) ? inner : '';
 };
 
@@ -79,17 +81,12 @@ const candidateVersionText = (track: CandidateTrack): string => {
  * Strip a known version text from the end of a normalized title, repeatedly,
  * so a version appended both bare and parenthesized reduces to the base title.
  */
-export const stripTrailingVersion = (
-  titleKey: string,
-  versionText: string,
-): string | null => {
+export const stripTrailingVersion = (titleKey: string, versionText: string): string | null => {
   if (!versionText) return null;
   const version = normalizeTitle(versionText);
   if (!version || titleKey === version) return null;
 
-  const pattern = new RegExp(
-    `(?:\\s*[-–—:\\s]+)?\\[?\\s*${escapeRegExp(version)}\\s*\\]?$`,
-  );
+  const pattern = new RegExp(`(?:\\s*[-–—:\\s]+)?\\[?\\s*${escapeRegExp(version)}\\s*\\]?$`);
   let current = titleKey;
   for (;;) {
     const match = current.match(pattern);
@@ -102,10 +99,7 @@ export const stripTrailingVersion = (
 };
 
 /** Strict title comparison using every signal we trust. */
-export const sameStrictTitle = (
-  sourceName: string,
-  candidate: CandidateTrack,
-): boolean => {
+export const sameStrictTitle = (sourceName: string, candidate: CandidateTrack): boolean => {
   const a = normalizeTitle(sourceName);
   const b = normalizeTitle(candidate.fullTitle);
   if (!a || !b) return false;

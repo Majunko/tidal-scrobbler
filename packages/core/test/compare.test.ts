@@ -33,10 +33,7 @@ describe('compareSongsAlreadyListened', () => {
   it('matches across diacritics', () => {
     const tidal = [{ name: 'Feles', artist: 'Uvall' }];
     expect(
-      compareSongsAlreadyListened(
-        tidal,
-        db({ name: 'Fe\u0304le\u0304s', artist: 'Uv\u00e4ll' }),
-      ),
+      compareSongsAlreadyListened(tidal, db({ name: 'Fe\u0304le\u0304s', artist: 'Uv\u00e4ll' })),
     ).toHaveLength(1);
   });
 
@@ -56,9 +53,9 @@ describe('compareSongsAlreadyListened', () => {
 
   it('matches when artists only partially overlap (featured artist)', () => {
     const tidal = [{ name: 'Grey', artist: 'K\u00f6lsch, Tiga' }];
-    expect(compareSongsAlreadyListened(tidal, db({ name: 'Grey', artist: 'K\u00f6lsch' }))).toHaveLength(
-      1,
-    );
+    expect(
+      compareSongsAlreadyListened(tidal, db({ name: 'Grey', artist: 'K\u00f6lsch' })),
+    ).toHaveLength(1);
   });
 
   it('does not match the same title by a different artist', () => {
@@ -76,13 +73,19 @@ describe('compareSongsAlreadyListened', () => {
   it('fuzzy-matches a single typo in a long title', () => {
     const tidal = [{ name: 'Innerbloom Extende Mix', artist: 'RUFUS DU SOL' }];
     expect(
-      compareSongsAlreadyListened(tidal, db({ name: 'Innerbloom Extended Mix', artist: 'RUFUS DU SOL' })),
+      compareSongsAlreadyListened(
+        tidal,
+        db({ name: 'Innerbloom Extended Mix', artist: 'RUFUS DU SOL' }),
+      ),
     ).toHaveLength(1);
   });
 
   it('preserves the original objects and their extra fields', () => {
     const tidal = [{ name: 'Strobe', artist: 'deadmau5', id: 42, itemId: 'abc' }];
-    const [matched] = compareSongsAlreadyListened(tidal, db({ name: 'Strobe', artist: 'deadmau5' }));
+    const [matched] = compareSongsAlreadyListened(
+      tidal,
+      db({ name: 'Strobe', artist: 'deadmau5' }),
+    );
     expect(matched).toBe(tidal[0]);
     expect(matched).toMatchObject({ id: 42, itemId: 'abc' });
   });
@@ -92,13 +95,15 @@ describe('compareSongsAlreadyListened', () => {
       { name: 'Strobe', artist: 'deadmau5', id: 1 },
       { name: 'Strobe', artist: 'deadmau5', id: 2 },
     ];
-    expect(compareSongsAlreadyListened(tidal, db({ name: 'Strobe', artist: 'deadmau5' }))).toHaveLength(
-      2,
-    );
+    expect(
+      compareSongsAlreadyListened(tidal, db({ name: 'Strobe', artist: 'deadmau5' })),
+    ).toHaveLength(2);
   });
 
   it('skips tracks without a usable artist', () => {
     const tidal = [{ name: 'Strobe', artist: '' }];
-    expect(compareSongsAlreadyListened(tidal, db({ name: 'Strobe', artist: 'deadmau5' }))).toEqual([]);
+    expect(compareSongsAlreadyListened(tidal, db({ name: 'Strobe', artist: 'deadmau5' }))).toEqual(
+      [],
+    );
   });
 });

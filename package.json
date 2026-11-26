@@ -2,27 +2,26 @@
   "name": "tidal-scrobbler",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "description": "Self-hosted web version of tidal_scrobbler_cli",
   "license": "MIT",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @tidal/web dev",
+    "build": "pnpm --filter @tidal/core build && pnpm --filter @tidal/cli build && pnpm --filter @tidal/web build",
+    "test": "vp test",
+    "check": "vp check && pnpm --filter @tidal/web check",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "parity": "node scripts/parity-check.mjs",
+    "seed:demo": "pnpm --filter @tidal/core seed:demo"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.0",
+    "vite-plus": "^1.8.0",
+    "vitest": "^5.1.2"
+  },
   "engines": {
     "node": ">=22.13"
   },
-  "scripts": {
-    "build": "npm run build -w @tidal/core && npm run build -w @tidal/cli && npm run build -w @tidal/web",
-    "test": "npm run test -w @tidal/core && npm run test -w @tidal/cli && npm run test -w @tidal/web",
-    "typecheck": "npm run typecheck -w @tidal/core && npm run typecheck -w @tidal/cli",
-    "dev:web": "npm run build -w @tidal/core && npm run dev -w @tidal/web",
-    "parity": "node scripts/parity-check.mjs",
-    "seed:demo": "npm run build -w @tidal/core && node packages/core/dist/bin/seed-demo.js"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  }
+  "packageManager": "pnpm@12.18.0"
 }

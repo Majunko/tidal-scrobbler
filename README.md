@@ -14,15 +14,24 @@ deja en una cola de revisión los tracks ambiguos.
 ```
 packages/core   Lógica pura: matching, Tidal (puerto real + falso), SQLite, fixtures
 apps/cli        El CLI, sobre @tidal/core
-apps/web        SvelteKit (pendiente, fase 5)
+apps/web        SvelteKit 3 + adapter-node
 ```
+
+## Toolchain
+
+- **pnpm 12** como gestor de paquetes (workspaces)
+- **Vite+ (`vp`)** para dev, build, test, lint, format y tareas
+- **Svelte 5** + **SvelteKit 3** + **Tailwind 4**
+- **TypeScript 6** (SvelteKit necesita el compilador JS; TS 7 es el nativo)
 
 ## Instalación
 
 ```bash
-npm install
-npm run build
-npm test
+corepack enable
+pnpm install
+pnpm build
+vp test
+vp check
 ```
 
 ## CLI
@@ -30,31 +39,46 @@ npm test
 ```bash
 cd apps/cli
 cp .env.example .env      # rellena TIDAL_CLIENT_ID/SECRET y el historial
-npm run oauth             # autoriza Tidal y guarda los tokens en .env
-npm run check             # valida la configuración
-npm run start             # importa historial y limpia la playlist
+pnpm oauth                # autoriza Tidal y guarda los tokens en .env
+pnpm check                # valida la configuración
+pnpm start                # importa historial y limpia la playlist
 ```
 
 Comandos opcionales:
 
 ```bash
-npm run migrate           # añade beatport_pending.txt a la playlist
-npm run migrate -- --dry-run
-npm run beatport          # top-100 de Beatport -> beatport_pending.txt
+pnpm migrate              # añade beatport_pending.txt a la playlist
+pnpm migrate -- --dry-run
+pnpm beatport             # top-100 de Beatport -> beatport_pending.txt
+```
+
+## Web
+
+```bash
+export AUTH_PASSWORD='algo-largo'
+pnpm dev                  # desarrollo en http://localhost:5173
+# o producción:
+docker compose up -d      # http://localhost:3000
+```
+
+Modo demo, con datos de ejemplo y sin tocar tu cuenta:
+
+```bash
+docker compose -f docker-compose.demo.yml up -d
 ```
 
 ## Estado
 
-| Fase | Estado |
-|---|---|
-| 1. core/matching | ✅ |
-| 2. core/storage + seed demo | ✅ |
-| 3. core/tidal (puerto, cliente real y falso, OAuth) | ✅ |
-| 4. CLI sobre el core | ✅ |
-| 5. SvelteKit + Docker + modo demo | pendiente |
-| 6. Wizard + OAuth en la web | pendiente |
-| 7. Jobs + SSE + dashboard | pendiente |
-| 8. Import + cola de revisión | pendiente |
+| Fase                                                | Estado    |
+| --------------------------------------------------- | --------- |
+| 1. core/matching                                    | ✅        |
+| 2. core/storage + seed demo                         | ✅        |
+| 3. core/tidal (puerto, cliente real y falso, OAuth) | ✅        |
+| 4. CLI sobre el core                                | ✅        |
+| 5. SvelteKit + Docker + modo demo                   | ✅        |
+| 6. Wizard + OAuth en la web                         | en curso  |
+| 7. Jobs + SSE + dashboard                           | pendiente |
+| 8. Import + cola de revisión                        | pendiente |
 
 Plan completo: `~/.opencode/plan/tidal-web-plan.md`
 

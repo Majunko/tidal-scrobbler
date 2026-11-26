@@ -39,7 +39,9 @@ describe('buildDemoDataset', () => {
     expect(review).toHaveLength(12);
     for (const item of review) {
       expect(item.candidates).toHaveLength(3);
-      expect(item.candidates.some((candidate) => candidate.titleOk && candidate.artistOk)).toBe(true);
+      expect(item.candidates.some((candidate) => candidate.titleOk && candidate.artistOk)).toBe(
+        true,
+      );
       expect(item.candidates.some((candidate) => !candidate.artistOk)).toBe(true);
     }
   });

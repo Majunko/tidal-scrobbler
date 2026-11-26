@@ -30,7 +30,7 @@ const titleVariants = (title: string) => {
     bracketNorm: bracketNormalize(raw),
     noDiac,
     markerNorm: stripVersionMarkers(noDiac)
-      .replace(/[\[\](){}]/g, ' ')
+      .replace(/[()[\]{}]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase(),

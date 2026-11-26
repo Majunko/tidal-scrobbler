@@ -21,9 +21,7 @@ export interface CleanupPlan {
 }
 
 export const joinArtists = (artists: string[]): string =>
-  [...artists]
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
-    .join(', ');
+  [...artists].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })).join(', ');
 
 /** Split a stored "A, B" artist string, sort it and join it back. */
 export const sortArtistString = (artist: string): string =>

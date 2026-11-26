@@ -14,8 +14,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   event.locals.demo = config.demoMode;
   event.locals.authenticated =
-    !hasPassword ||
-    verifySessionToken(event.cookies.get(SESSION_COOKIE), config.dataDir);
+    !hasPassword || verifySessionToken(event.cookies.get(SESSION_COOKIE), config.dataDir);
 
   const path = event.url.pathname;
   if (!event.locals.authenticated && !isPublic(path)) {

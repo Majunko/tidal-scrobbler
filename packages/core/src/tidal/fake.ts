@@ -92,9 +92,7 @@ export const createFakeTidalClient = (options: FakeTidalOptions = {}): TidalPort
   return {
     getUserPlaylists: async (): Promise<PlaylistSummary[]> => {
       await tick();
-      return [
-        { id: playlistId, title: playlistTitle, privacy: 'PRIVATE', type: 'USER' },
-      ];
+      return [{ id: playlistId, title: playlistTitle, privacy: 'PRIVATE', type: 'USER' }];
     },
 
     getPlaylistItems,
@@ -113,7 +111,10 @@ export const createFakeTidalClient = (options: FakeTidalOptions = {}): TidalPort
         .map(toDetails);
     },
 
-    searchTracks: async (query: string, searchOptions: { limit?: number } = {}): Promise<TrackDetails[]> => {
+    searchTracks: async (
+      query: string,
+      searchOptions: { limit?: number } = {},
+    ): Promise<TrackDetails[]> => {
       await tick();
       const limit = searchOptions.limit ?? 25;
       const needle = query.trim().toLowerCase();
@@ -133,16 +134,17 @@ export const createFakeTidalClient = (options: FakeTidalOptions = {}): TidalPort
       return track ? toDetails(track) : null;
     },
 
-    removeFromPlaylist: async (_playlistId: string, items: PlaylistItem[]): Promise<RemoveResult> => {
+    removeFromPlaylist: async (
+      _playlistId: string,
+      items: PlaylistItem[],
+    ): Promise<RemoveResult> => {
       await tick();
       let removed = 0;
       const remaining: typeof positions = [];
 
       for (const position of positions) {
         const target = items.find((item) =>
-          item.itemId !== null
-            ? item.itemId === position.itemId
-            : item.id === position.trackId,
+          item.itemId !== null ? item.itemId === position.itemId : item.id === position.trackId,
         );
         if (target) {
           removed += 1;

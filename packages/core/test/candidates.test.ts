@@ -143,9 +143,9 @@ describe('dedupeMatches', () => {
   });
 
   it('ignores artist order in the key', () => {
-    expect(
-      candidateMatchKey(candidate({ artists: ['B', 'A'] })),
-    ).toBe(candidateMatchKey(candidate({ artists: ['A & B'] })));
+    expect(candidateMatchKey(candidate({ artists: ['B', 'A'] }))).toBe(
+      candidateMatchKey(candidate({ artists: ['A & B'] })),
+    );
   });
 });
 
@@ -157,7 +157,11 @@ describe('scoreCandidates + classifyCandidate', () => {
   });
 
   it('imports when two ids are the same track', () => {
-    const scored = scoreCandidates([candidate({ id: '1' }), candidate({ id: '2' })], 'Säurebad', 'Deat Marotta');
+    const scored = scoreCandidates(
+      [candidate({ id: '1' }), candidate({ id: '2' })],
+      'Säurebad',
+      'Deat Marotta',
+    );
     expect(classifyCandidate(scored)).toEqual({ type: 'import', id: '1' });
   });
 

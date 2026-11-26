@@ -1,16 +1,21 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+RUN corepack enable && corepack prepare pnpm@12.18.0 --activate
+
+# Dependency manifests first, so the install layer is cached.
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/core/package.json packages/core/
 COPY apps/cli/package.json apps/cli/
 COPY apps/web/package.json apps/web/
-RUN npm ci
+RUN pnpm install --frozen-lockfile
 
-COPY tsconfig.base.json ./
+COPY tsconfig.base.json vite.config.ts ./
 COPY packages ./packages
 COPY apps/web ./apps/web
-RUN npm run build -w @tidal/core && npm run build -w @tidal/web
+RUN pnpm --filter @tidal/core build \
+ && pnpm --filter @tidal/web build \
+ && pnpm --filter @tidal/web deploy --prod /deploy
 
 FROM node:22-alpine AS runtime
 WORKDIR /app
@@ -21,9 +26,8 @@ ENV NODE_ENV=production \
 
 RUN addgroup -S app && adduser -S app -G app && mkdir -p /data && chown app:app /data
 
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/apps/web/build ./build
-COPY --from=build /app/package.json ./package.json
+# Self-contained: build output + production dependencies, no workspace symlinks.
+COPY --from=build --chown=app:app /deploy ./
 
 USER app
 VOLUME ["/data"]

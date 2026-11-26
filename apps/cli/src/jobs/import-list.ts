@@ -57,7 +57,7 @@ const mapLimit = async <T, R>(
   limit: number,
   fn: (item: T, index: number) => Promise<R>,
 ): Promise<R[]> => {
-  const results = new Array<R>(items.length);
+  const results: R[] = [];
   let index = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (index < items.length) {
@@ -262,7 +262,12 @@ export const runImportList = async ({
 
   let added = 0;
   if (toAdd.length) {
-    added = (await tidal.addToPlaylist(playlistId, toAdd.map((entry) => entry.id))).added;
+    added = (
+      await tidal.addToPlaylist(
+        playlistId,
+        toAdd.map((entry) => entry.id),
+      )
+    ).added;
   }
 
   fs.rmSync(sourceFile, { force: true });

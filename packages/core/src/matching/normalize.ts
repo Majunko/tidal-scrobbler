@@ -5,21 +5,29 @@
  * Everything here is pure and dependency-free.
  */
 
+// Zero-width chars are matched on purpose: that is exactly what we strip.
+// eslint-disable-next-line no-misleading-character-class
 const INVISIBLE_CHARS = /[\u200b\u200c\u200d\u00ad\ufeff\u2060\u2061\u2062\u2063\u2064]/g;
 const VARIATION_SELECTORS = /[\ufe00-\ufe0f]/g;
 
 /** Remove zero-width and other invisible control characters. */
 export const stripInvisible = (value?: string | null): string =>
-  String(value ?? '').replace(INVISIBLE_CHARS, '').replace(VARIATION_SELECTORS, '');
+  String(value ?? '')
+    .replace(INVISIBLE_CHARS, '')
+    .replace(VARIATION_SELECTORS, '');
 
 // Letters with strokes/overlays that have NO canonical decomposition in Unicode
 // (so NFD cannot strip them): ø/Ø, ł/Ł, đ/Đ, ħ/Ħ, dotless i.
 const DIACRITIC_ALIASES: Record<string, string> = {
-  'ø': 'o', 'Ø': 'O',
-  'ł': 'l', 'Ł': 'L',
-  'đ': 'd', 'Đ': 'D',
-  'ħ': 'h', 'Ħ': 'H',
-  'ı': 'i',
+  ø: 'o',
+  Ø: 'O',
+  ł: 'l',
+  Ł: 'L',
+  đ: 'd',
+  Đ: 'D',
+  ħ: 'h',
+  Ħ: 'H',
+  ı: 'i',
 };
 
 /**
@@ -51,13 +59,15 @@ export const normalize = (value?: string | null): string =>
  */
 export const stripVersionMarkers = (value: string): string =>
   value.replace(
-    /\s*[\[\(]\s*(radio edit|single edit|album version|radio mix)\s*[\]\)]\s*/gi,
+    /\s*(?:\[|\()\s*(radio edit|single edit|album version|radio mix)\s*(?:\]|\))\s*/gi,
     ' ',
   );
 
 /** Normalize brackets/parentheses so `(X)` and `[X]` compare equal. */
 export const bracketNormalize = (title?: string | null): string =>
-  String(title ?? '').replace(/[\[\(]/g, '[').replace(/[\]\)]/g, ']');
+  String(title ?? '')
+    .replace(/\[|\(/g, '[')
+    .replace(/\]|\)/g, ']');
 
 /**
  * Title key used for dedup: on top of `normalize`, unifies version-marker
@@ -66,7 +76,7 @@ export const bracketNormalize = (title?: string | null): string =>
  */
 export const titleNormalize = (value?: string | null): string =>
   stripVersionMarkers(normalize(value))
-    .replace(/[\[\](){}]/g, ' ')
+    .replace(/[()[\]{}]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -74,10 +84,7 @@ export const titleNormalize = (value?: string | null): string =>
  * Canonical title key used for exact title comparisons and duplicate detection.
  */
 export const normalizeTitleKey = (title?: string | null): string =>
-  bracketNormalize(removeDiacritics(title))
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  bracketNormalize(removeDiacritics(title)).replace(/\s+/g, ' ').trim().toLowerCase();
 
 const splitArtists = (artist?: string | string[] | null): string[] => {
   if (!artist) return [];

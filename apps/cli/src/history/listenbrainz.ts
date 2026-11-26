@@ -61,7 +61,9 @@ export const fetchListenbrainzHistory = async ({
         data = (await response.json()) as ListenbrainzResponse;
         break;
       } catch (error) {
-        onProgress?.(`ListenBrainz page failed (attempt ${attempt}/3): ${(error as Error).message}`);
+        onProgress?.(
+          `ListenBrainz page failed (attempt ${attempt}/3): ${(error as Error).message}`,
+        );
         if (attempt < 3) await sleepImpl(5000);
       }
     }

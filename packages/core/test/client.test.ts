@@ -90,7 +90,7 @@ describe('createTidalClient: search', () => {
     ]);
     expect(calls[0]?.url).toContain('filter[query]=s%C3%A4urebad');
     expect(calls[0]?.url).toContain('page[limit]=25');
-    expect((calls[0]?.init.headers as Record<string, string>).Authorization).toBe('Bearer old');
+    expect(calls[0]?.init.headers).toMatchObject({ Authorization: 'Bearer old' });
   });
 
   it('honours a custom limit', async () => {
@@ -151,9 +151,12 @@ describe('createTidalClient: batching', () => {
 
     expect(result.removed).toBe(25);
     expect(calls).toHaveLength(2);
-    const bodies = calls.map((call) => JSON.parse(String(call.init.body)) as {
-      data: Array<{ id: string; type: string; meta: { itemId: string } }>;
-    });
+    const bodies = calls.map(
+      (call) =>
+        JSON.parse(String(call.init.body)) as {
+          data: Array<{ id: string; type: string; meta: { itemId: string } }>;
+        },
+    );
     expect(bodies[0]?.data).toHaveLength(20);
     expect(bodies[1]?.data).toHaveLength(5);
     expect(bodies[0]?.data[0]).toEqual({ id: 't0', type: 'tracks', meta: { itemId: 'i0' } });
@@ -161,10 +164,7 @@ describe('createTidalClient: batching', () => {
   });
 
   it('adds tracks in batches of 20 and deduplicates', async () => {
-    const { fetchImpl, calls } = createFetch([
-      jsonResponse({}, 201),
-      jsonResponse({}, 201),
-    ]);
+    const { fetchImpl, calls } = createFetch([jsonResponse({}, 201), jsonResponse({}, 201)]);
     const { store } = createStore(tokens);
     const client = buildClient(fetchImpl, store);
 
@@ -219,7 +219,7 @@ describe('createTidalClient: retries', () => {
     expect(saves[0]?.accessToken).toBe('new');
     expect(calls).toHaveLength(3);
     expect(calls[1]?.url).toContain('/oauth2/token');
-    expect((calls[2]?.init.headers as Record<string, string>).Authorization).toBe('Bearer new');
+    expect(calls[2]?.init.headers).toMatchObject({ Authorization: 'Bearer new' });
   });
 
   it('gives up after too many 401s', async () => {

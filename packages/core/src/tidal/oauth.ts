@@ -29,8 +29,7 @@ export const createPkcePair = (random: RandomSource = randomBytes): PkcePair => 
 };
 
 /** Opaque value to bind the callback to the browser that started the flow. */
-export const createState = (random: RandomSource = randomBytes): string =>
-  base64Url(random(16));
+export const createState = (random: RandomSource = randomBytes): string => base64Url(random(16));
 
 export interface AuthorizeUrlInput {
   clientId: string;
@@ -82,12 +81,7 @@ interface TokenResponse {
 
 const postToken = async (
   form: URLSearchParams,
-  {
-    clientId,
-    clientSecret,
-    fetchImpl = fetch,
-    tokenUrl = DEFAULT_TOKEN_URL,
-  }: TokenEndpointConfig,
+  { clientId, clientSecret, fetchImpl = fetch, tokenUrl = DEFAULT_TOKEN_URL }: TokenEndpointConfig,
 ): Promise<TidalTokens> => {
   const response = await fetchImpl(tokenUrl, {
     method: 'POST',
@@ -101,7 +95,10 @@ const postToken = async (
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
     const suffix = detail ? `: ${detail.slice(0, 200)}` : '';
-    throw new TidalApiError(`token request failed (HTTP ${response.status})${suffix}`, response.status);
+    throw new TidalApiError(
+      `token request failed (HTTP ${response.status})${suffix}`,
+      response.status,
+    );
   }
 
   const data = (await response.json()) as TokenResponse;
@@ -113,9 +110,7 @@ const postToken = async (
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? '',
     expiresAt:
-      typeof data.expires_in === 'number'
-        ? Math.floor(Date.now() / 1000) + data.expires_in
-        : null,
+      typeof data.expires_in === 'number' ? Math.floor(Date.now() / 1000) + data.expires_in : null,
   };
 };
 

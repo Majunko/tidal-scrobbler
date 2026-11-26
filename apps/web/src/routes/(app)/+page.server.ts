@@ -1,4 +1,4 @@
-import { buildDemoDataset, compareSongsAlreadyListened } from '@tidal/core';
+import { compareSongsAlreadyListened } from '@tidal/core';
 import { loadWebConfig } from '../../lib/server/config';
 import { getDemoContext, getLiveStorage } from '../../lib/server/database';
 

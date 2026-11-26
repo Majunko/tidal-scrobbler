@@ -130,7 +130,11 @@ const requestToken = async (bodyParams: Record<string, string>): Promise<Beatpor
     throw new Error(`Beatport auth failed (HTTP ${response.status}): ${detail}`);
   }
 
-  const data = response.data as { access_token?: string; refresh_token?: string; expires_in?: number };
+  const data = response.data as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+  };
   if (!data.access_token) throw new Error('Beatport auth response missing access_token');
 
   return {
@@ -219,7 +223,9 @@ export const obtainToken = async (): Promise<BeatportToken> => {
         await requestToken({ grant_type: 'refresh_token', refresh_token: cached.refresh_token }),
       );
     } catch (error) {
-      console.warn(`Beatport token refresh failed: ${(error as Error).message}. Re-authenticating...`);
+      console.warn(
+        `Beatport token refresh failed: ${(error as Error).message}. Re-authenticating...`,
+      );
     }
   }
 

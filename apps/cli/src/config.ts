@@ -27,9 +27,7 @@ export interface TidalCredentials {
 }
 
 /** Only the credentials needed for the OAuth command, before anything else is configured. */
-export const loadTidalCredentials = (
-  env: NodeJS.ProcessEnv = process.env,
-): TidalCredentials => {
+export const loadTidalCredentials = (env: NodeJS.ProcessEnv = process.env): TidalCredentials => {
   const missing: string[] = [];
   const clientId = env.TIDAL_CLIENT_ID ?? (missing.push('TIDAL_CLIENT_ID'), '');
   const clientSecret = env.TIDAL_CLIENT_SECRET ?? (missing.push('TIDAL_CLIENT_SECRET'), '');

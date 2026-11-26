@@ -19,14 +19,14 @@ acceder desde otro dispositivo, cambia a `3000:3000` y asegúrate de que
 
 ## Variables de entorno
 
-| Variable | Por defecto | Notas |
-|---|---|---|
-| `AUTH_PASSWORD` | — | Si no se define, no hay login (**solo** para localhost) |
-| `ORIGIN` | `http://localhost:3000` | Obligatoria con `adapter-node` para el chequeo CSRF de formularios |
-| `DATA_DIR` | `./data` | Volumen con la base de datos y la clave de sesión |
-| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db` | Ruta del SQLite |
-| `DEMO_MODE` | `off` | `seeded` usa una BD en memoria con datos de ejemplo |
-| `TZ` | `UTC` | Zona horaria de los timestamps mostrados |
+| Variable                 | Por defecto              | Notas                                                              |
+| ------------------------ | ------------------------ | ------------------------------------------------------------------ |
+| `AUTH_PASSWORD`          | —                        | Si no se define, no hay login (**solo** para localhost)            |
+| `ORIGIN`                 | `http://localhost:3000`  | Obligatoria con `adapter-node` para el chequeo CSRF de formularios |
+| `DATA_DIR`               | `./data`                 | Volumen con la base de datos y la clave de sesión                  |
+| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db` | Ruta del SQLite                                                    |
+| `DEMO_MODE`              | `off`                    | `seeded` usa una BD en memoria con datos de ejemplo                |
+| `TZ`                     | `UTC`                    | Zona horaria de los timestamps mostrados                           |
 
 ## Demo
 
