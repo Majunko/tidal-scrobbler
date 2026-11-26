@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    ports:
+      # Bound to loopback on purpose: this app deletes real Tidal playlist items.
+      # Change to "3000:3000" only if you know what you are doing.
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - ./data:/data
+    environment:
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?set AUTH_PASSWORD in your shell or a .env file}
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      DATA_DIR: /data
+      SCROBBLE_DATABASE_NAME: /data/scrobbles.db
+      TZ: ${TZ:-UTC}
+    restart: unless-stopped

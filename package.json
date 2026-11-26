@@ -13,9 +13,10 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "build": "npm run build -w @tidal/core && npm run build -w @tidal/cli",
-    "test": "npm run test -w @tidal/core && npm run test -w @tidal/cli",
+    "build": "npm run build -w @tidal/core && npm run build -w @tidal/cli && npm run build -w @tidal/web",
+    "test": "npm run test -w @tidal/core && npm run test -w @tidal/cli && npm run test -w @tidal/web",
     "typecheck": "npm run typecheck -w @tidal/core && npm run typecheck -w @tidal/cli",
+    "dev:web": "npm run build -w @tidal/core && npm run dev -w @tidal/web",
     "parity": "node scripts/parity-check.mjs",
     "seed:demo": "npm run build -w @tidal/core && node packages/core/dist/bin/seed-demo.js"
   },

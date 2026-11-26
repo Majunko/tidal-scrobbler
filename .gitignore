@@ -10,3 +10,6 @@ data/
 !.env.example
 .DS_Store
 coverage/
+
+# SvelteKit build artefacts
+.svelte-kit/
