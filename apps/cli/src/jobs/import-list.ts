@@ -1,24 +1,20 @@
 import fs from 'node:fs';
 import { join } from 'node:path';
-import {
-  classifyCandidate,
-  cleanQuery,
-  dedupeMatches,
-  diacriticless,
-  dropParenGroups,
-  parseTrackLine,
-  sameStrictTitle,
-  scoreCandidates,
-  type CandidateTrack,
-  type ScoredCandidate,
-  type TidalPort,
-} from '@tidal/core';
+import { classifyLines, parseTrackLine, type ScoredCandidate, type TidalPort } from '@tidal/core';
 
 const IMPORTED_FILE = 'tidal_imported.txt';
 const REVIEW_FILE = 'tidal_needs_review.txt';
 const NOT_FOUND_FILE = 'tidal_not_found.txt';
 
-const SEARCH_CONCURRENCY = 3;
+const formatCandidates = (candidates: ScoredCandidate[]): string =>
+  candidates
+    .map((candidate, index) => {
+      const artists = candidate.artists.join(', ') || '?';
+      return `  [${index + 1}] ${candidate.fullTitle || '?'} - ${artists} (id: ${candidate.id}) [title ${
+        candidate.titleOk ? 'OK' : 'NO'
+      } | artist ${candidate.artistOk ? 'OK' : 'NO'}]`;
+    })
+    .join('\n');
 
 export interface ImportListOptions {
   tidal: TidalPort;
@@ -41,116 +37,6 @@ export interface ImportListResult {
   failedSearches: number;
 }
 
-const formatCandidates = (candidates: ScoredCandidate[]): string =>
-  candidates
-    .map((candidate, index) => {
-      const artists = candidate.artists.join(', ') || '?';
-      return `  [${index + 1}] ${candidate.fullTitle || '?'} - ${artists} (id: ${candidate.id}) [title ${
-        candidate.titleOk ? 'OK' : 'NO'
-      } | artist ${candidate.artistOk ? 'OK' : 'NO'}]`;
-    })
-    .join('\n');
-
-/** Runs `fn` over items with bounded concurrency, preserving input order. */
-const mapLimit = async <T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> => {
-  const results: R[] = [];
-  let index = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (index < items.length) {
-      const current = index;
-      index += 1;
-      results[current] = await fn(items[current] as T, current);
-    }
-  });
-  await Promise.all(workers);
-  return results;
-};
-
-/**
- * Search Tidal with a cascade of queries, stopping early when the result is
- * decisive. Returns every candidate with its title/artist verdict.
- */
-const findCandidates = async (
-  tidal: TidalPort,
-  name: string,
-  artist: string,
-): Promise<{ scored: ScoredCandidate[]; failedSearches: number }> => {
-  const seen = new Map<string, CandidateTrack>();
-  const add = (tracks: CandidateTrack[]): void => {
-    for (const track of tracks) {
-      if (!seen.has(track.id)) seen.set(track.id, track);
-    }
-  };
-
-  const cleanName = cleanQuery(name);
-  const cleanArtist = cleanQuery(artist);
-
-  const queries = [`${cleanName} ${cleanArtist}`, cleanArtist, cleanName]
-    .map((query) => query.trim())
-    .filter(Boolean);
-  const bareCombined = `${dropParenGroups(name)} ${dropParenGroups(artist)}`.trim();
-  if (bareCombined && !queries.includes(bareCombined)) queries.push(bareCombined);
-
-  let foundExact = false;
-  let failedSearches = 0;
-
-  for (const query of queries) {
-    try {
-      add(await tidal.searchTracks(query));
-    } catch {
-      failedSearches += 1;
-    }
-
-    const matches = scoreCandidates([...seen.values()], name, artist).filter(
-      (candidate) => candidate.artistOk && candidate.titleOk,
-    );
-    const distinct = dedupeMatches(matches);
-
-    if (distinct.length === 1 && sameStrictTitle(name, distinct[0] as CandidateTrack)) {
-      foundExact = true;
-      break;
-    }
-    if (distinct.length > 1) break;
-  }
-
-  if (!foundExact) {
-    try {
-      add(await tidal.searchTracks(cleanArtist, { limit: 50 }));
-    } catch {
-      failedSearches += 1;
-    }
-
-    const plainName = diacriticless(cleanName);
-    const plainArtist = diacriticless(cleanArtist);
-    if (plainName !== cleanName || plainArtist !== cleanArtist) {
-      try {
-        add(await tidal.searchTracks(`${plainName} ${plainArtist}`.trim()));
-      } catch {
-        failedSearches += 1;
-      }
-    }
-  }
-
-  const missingArtists = [...seen.values()].filter((candidate) => candidate.artists.length === 0);
-  if (missingArtists.length) {
-    const details = await Promise.all(
-      missingArtists.map((candidate) => tidal.getTrackDetails(candidate.id).catch(() => null)),
-    );
-    for (const detail of details) {
-      if (detail?.artists.length) {
-        const existing = seen.get(detail.id);
-        if (existing) seen.set(detail.id, { ...existing, artists: detail.artists });
-      }
-    }
-  }
-
-  return { scored: scoreCandidates([...seen.values()], name, artist), failedSearches };
-};
-
 /**
  * Classify every line of `sourceFile` and add the unambiguous matches to the
  * playlist. Ambiguous lines go to the review file with their scored
@@ -161,22 +47,24 @@ export const runImportList = async ({
   playlistId,
   sourceFile,
   dryRun = false,
-  concurrency = SEARCH_CONCURRENCY,
+  concurrency,
   outputDir = '.',
   onLog = () => {},
   onProgress = () => {},
 }: ImportListOptions): Promise<ImportListResult> => {
+  const empty = {
+    total: 0,
+    imported: [],
+    review: [],
+    notFound: [],
+    added: 0,
+    alreadyPresent: 0,
+    failedSearches: 0,
+  };
+
   if (!fs.existsSync(sourceFile)) {
     onLog(`No ${sourceFile} found. Nothing to do.`);
-    return {
-      total: 0,
-      imported: [],
-      review: [],
-      notFound: [],
-      added: 0,
-      alreadyPresent: 0,
-      failedSearches: 0,
-    };
+    return empty;
   }
 
   const lines = fs
@@ -187,40 +75,26 @@ export const runImportList = async ({
 
   if (!lines.length) {
     onLog(`No valid "Name - Artist" lines in ${sourceFile}.`);
-    return {
-      total: 0,
-      imported: [],
-      review: [],
-      notFound: [],
-      added: 0,
-      alreadyPresent: 0,
-      failedSearches: 0,
-    };
+    return empty;
   }
 
-  let done = 0;
-  let failedSearches = 0;
   const started = Date.now();
+  onLog(`Classifying ${lines.length} line(s)…`);
 
-  const classified = await mapLimit(lines, concurrency, async (entry) => {
-    const result = await findCandidates(tidal, entry.name, entry.artist);
-    failedSearches += result.failedSearches;
-    done += 1;
-    onProgress(done, lines.length);
-    return { line: entry.line, scored: result.scored };
+  const { items, failedSearches } = await classifyLines({
+    tidal,
+    lines,
+    concurrency,
+    onProgress: (done, total) => onProgress(done, total),
   });
 
-  const imported: ImportListResult['imported'] = [];
-  const review: ImportListResult['review'] = [];
-  const notFound: string[] = [];
-
-  for (const item of classified) {
-    const decision = classifyCandidate(item.scored);
-    if (decision.type === 'import') imported.push({ line: item.line, id: decision.id });
-    else if (decision.type === 'review') {
-      review.push({ line: item.line, candidates: item.scored.slice(0, 5) });
-    } else notFound.push(item.line);
-  }
+  const imported = items
+    .filter((item) => item.status === 'imported' && item.tidalId)
+    .map((item) => ({ line: item.line, id: item.tidalId as string }));
+  const review = items
+    .filter((item) => item.status === 'review')
+    .map((item) => ({ line: item.line, candidates: item.candidates }));
+  const notFound = items.filter((item) => item.status === 'notfound').map((item) => item.line);
 
   fs.writeFileSync(
     join(outputDir, IMPORTED_FILE),

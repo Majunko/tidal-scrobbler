@@ -1,7 +1,15 @@
 import { DatabaseSync } from 'node:sqlite';
 import { normalize, titleNormalize } from '../matching/index.js';
 import { SCHEMA_STATEMENTS } from './schema.js';
-import type { LatestTrack, Storage, StoredTrack, TrackRow } from './types.js';
+import type {
+  ImportItemRow,
+  ImportItemStatus,
+  LatestTrack,
+  NewImportItem,
+  Storage,
+  StoredTrack,
+  TrackRow,
+} from './types.js';
 
 export interface SqliteStorageOptions {
   /** Database file path, or ':memory:' in tests. */
@@ -151,6 +159,90 @@ export const createSqliteStorage = ({ path }: SqliteStorageOptions): Storage => 
     handle().prepare('DELETE FROM secrets WHERE key = ?').run(key);
   };
 
+  const insertImportItems = async (batchId: string, items: NewImportItem[]): Promise<number> => {
+    if (!items.length) return 0;
+    const database = handle();
+    const statement = database.prepare(
+      `INSERT INTO import_items (batch_id, line, status, tidal_id, candidates, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const now = new Date().toISOString();
+    let inserted = 0;
+
+    database.exec('BEGIN');
+    try {
+      for (const item of items) {
+        statement.run(
+          batchId,
+          item.line,
+          item.status,
+          item.tidalId ?? null,
+          item.candidates ?? '[]',
+          now,
+          now,
+        );
+        inserted += 1;
+      }
+      database.exec('COMMIT');
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
+
+    return inserted;
+  };
+
+  const getImportItems = async (status?: ImportItemStatus): Promise<ImportItemRow[]> => {
+    const database = handle();
+    const rows = status
+      ? database
+          .prepare(
+            `SELECT id, batch_id, line, status, tidal_id, candidates, created_at, updated_at
+             FROM import_items WHERE status = ? ORDER BY id`,
+          )
+          .all(status)
+      : database
+          .prepare(
+            `SELECT id, batch_id, line, status, tidal_id, candidates, created_at, updated_at
+             FROM import_items ORDER BY id`,
+          )
+          .all();
+
+    return (rows as unknown as Array<Record<string, unknown>>).map((row) => ({
+      id: Number(row.id),
+      batchId: String(row.batch_id),
+      line: String(row.line),
+      status: String(row.status) as ImportItemStatus,
+      tidalId: row.tidal_id === null || row.tidal_id === undefined ? null : String(row.tidal_id),
+      candidates: String(row.candidates),
+      createdAt: String(row.created_at),
+      updatedAt: String(row.updated_at),
+    }));
+  };
+
+  const countImportItems = async (status: ImportItemStatus): Promise<number> => {
+    const row = handle()
+      .prepare('SELECT COUNT(*) AS total FROM import_items WHERE status = ?')
+      .get(status);
+    return row ? Number((row as { total: number | bigint }).total) : 0;
+  };
+
+  const updateImportItem = async (
+    id: number,
+    patch: { status: ImportItemStatus; tidalId?: string | null },
+  ): Promise<void> => {
+    handle()
+      .prepare(
+        `UPDATE import_items SET status = ?, tidal_id = COALESCE(?, tidal_id), updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(patch.status, patch.tidalId ?? null, new Date().toISOString(), id);
+  };
+
+  const clearImportBatch = async (batchId: string): Promise<void> => {
+    handle().prepare('DELETE FROM import_items WHERE batch_id = ?').run(batchId);
+  };
+
   const close = async (): Promise<void> => {
     db?.close();
     db = null;
@@ -172,5 +264,10 @@ export const createSqliteStorage = ({ path }: SqliteStorageOptions): Storage => 
     getSecret,
     setSecret,
     deleteSecret,
+    insertImportItems,
+    getImportItems,
+    countImportItems,
+    updateImportItem,
+    clearImportBatch,
   };
 };

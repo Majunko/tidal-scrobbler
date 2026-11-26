@@ -49,4 +49,36 @@ export interface Storage {
   getSecret(key: string): Promise<string | null>;
   setSecret(key: string, value: string): Promise<void>;
   deleteSecret(key: string): Promise<void>;
+
+  /** Import batches and their review queue. */
+  insertImportItems(batchId: string, items: NewImportItem[]): Promise<number>;
+  getImportItems(status?: ImportItemStatus): Promise<ImportItemRow[]>;
+  countImportItems(status: ImportItemStatus): Promise<number>;
+  updateImportItem(
+    id: number,
+    patch: { status: ImportItemStatus; tidalId?: string | null },
+  ): Promise<void>;
+  clearImportBatch(batchId: string): Promise<void>;
+}
+
+export type ImportItemStatus = 'imported' | 'review' | 'notfound' | 'dismissed';
+
+export interface ImportItemRow {
+  id: number;
+  batchId: string;
+  line: string;
+  status: ImportItemStatus;
+  tidalId: string | null;
+  /** JSON array of scored candidates. */
+  candidates: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewImportItem {
+  line: string;
+  status: ImportItemStatus;
+  tidalId?: string | null;
+  /** JSON array of scored candidates. */
+  candidates?: string;
 }

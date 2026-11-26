@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   interface Props {
-    data: { mode: 'demo' | 'live'; authEnabled: boolean };
+    data: { mode: 'demo' | 'live'; authEnabled: boolean; reviewCount: number };
     children: Snippet;
   }
 
@@ -11,9 +11,9 @@
 
 <div class="min-h-dvh bg-ink text-slate-200">
   <header class="border-b border-line">
-    <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
       <div class="flex items-center gap-3">
-        <span class="font-semibold tracking-tight">tidal-scrobbler</span>
+        <a href="/" class="font-semibold tracking-tight">tidal-scrobbler</a>
         {#if data.mode === 'demo'}
           <span class="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs text-accent">
             demo
@@ -21,17 +21,25 @@
         {/if}
       </div>
 
-      <div class="flex items-center gap-4 text-sm">
-        {#if data.mode === 'demo'}
-          <span class="text-muted">Sample data · no Tidal account connected</span>
-        {:else if data.authEnabled}
+      <nav class="flex items-center gap-5 text-sm">
+        <a href="/" class="text-muted transition hover:text-slate-200">Dashboard</a>
+        <a href="/import" class="text-muted transition hover:text-slate-200">Import</a>
+        <a href="/review" class="text-muted transition hover:text-slate-200">
+          Review
+          {#if data.reviewCount > 0}
+            <span class="ml-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs tabular-nums text-accent">
+              {data.reviewCount}
+            </span>
+          {/if}
+        </a>
+        {#if data.authEnabled}
           <form method="POST" action="/logout">
             <button type="submit" class="text-muted transition hover:text-slate-200">
               Sign out
             </button>
           </form>
         {/if}
-      </div>
+      </nav>
     </div>
   </header>
 

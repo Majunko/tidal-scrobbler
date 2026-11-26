@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createSqliteStorage } from '../src/index.js';
+import { buildDemoDataset, createSqliteStorage, seedStorage } from '../src/index.js';
 import type { Storage } from '../src/index.js';
 
 let storage: Storage;
@@ -167,6 +167,85 @@ describe('secrets', () => {
 
   it('deleting a missing secret is a no-op', async () => {
     await expect(storage.deleteSecret('nope')).resolves.toBeUndefined();
+  });
+});
+
+describe('import items', () => {
+  it('inserts and lists items by status', async () => {
+    const inserted = await storage.insertImportItems('batch-1', [
+      { line: 'A - B', status: 'review', candidates: '[{"id":"1"}]' },
+      { line: 'C - D', status: 'imported', tidalId: '42' },
+      { line: 'E - F', status: 'notfound' },
+    ]);
+
+    expect(inserted).toBe(3);
+
+    const review = await storage.getImportItems('review');
+    expect(review).toHaveLength(1);
+    expect(review[0]).toMatchObject({
+      batchId: 'batch-1',
+      line: 'A - B',
+      status: 'review',
+      tidalId: null,
+      candidates: '[{"id":"1"}]',
+    });
+
+    expect(await storage.getImportItems()).toHaveLength(3);
+  });
+
+  it('counts items per status', async () => {
+    await storage.insertImportItems('batch-1', [
+      { line: 'A - B', status: 'review' },
+      { line: 'C - D', status: 'review' },
+      { line: 'E - F', status: 'notfound' },
+    ]);
+
+    expect(await storage.countImportItems('review')).toBe(2);
+    expect(await storage.countImportItems('notfound')).toBe(1);
+    expect(await storage.countImportItems('imported')).toBe(0);
+  });
+
+  it('updates status and keeps the tidal id when omitted', async () => {
+    await storage.insertImportItems('batch-1', [{ line: 'A - B', status: 'review' }]);
+    const [item] = await storage.getImportItems('review');
+    expect(item).toBeDefined();
+
+    await storage.updateImportItem(item!.id, { status: 'imported', tidalId: '99' });
+    const [updated] = await storage.getImportItems('imported');
+    expect(updated).toMatchObject({ status: 'imported', tidalId: '99' });
+
+    await storage.updateImportItem(item!.id, { status: 'dismissed' });
+    const [dismissed] = await storage.getImportItems('dismissed');
+    expect(dismissed).toMatchObject({ status: 'dismissed', tidalId: '99' });
+  });
+
+  it('clears a batch', async () => {
+    await storage.insertImportItems('batch-1', [{ line: 'A - B', status: 'review' }]);
+    await storage.insertImportItems('batch-2', [{ line: 'C - D', status: 'review' }]);
+
+    await storage.clearImportBatch('batch-1');
+
+    expect(await storage.countImportItems('review')).toBe(1);
+  });
+
+  it('ignores an empty batch', async () => {
+    expect(await storage.insertImportItems('batch-1', [])).toBe(0);
+  });
+});
+
+describe('seedStorage', () => {
+  it('seeds tracks, cursor, config and the demo review queue', async () => {
+    const result = await seedStorage(storage, buildDemoDataset());
+
+    expect(result).toMatchObject({ tracks: 300, inserted: 300, review: 12 });
+    expect(await storage.countImportItems('review')).toBe(12);
+  });
+
+  it('does not duplicate review items when re-seeded', async () => {
+    await seedStorage(storage, buildDemoDataset());
+    await seedStorage(storage, buildDemoDataset());
+
+    expect(await storage.countImportItems('review')).toBe(12);
   });
 });
 

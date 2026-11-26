@@ -31,4 +31,15 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
      value TEXT NOT NULL,
      updated_at TEXT NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS import_items (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     batch_id TEXT NOT NULL,
+     line TEXT NOT NULL,
+     status TEXT NOT NULL,
+     tidal_id TEXT,
+     candidates TEXT NOT NULL DEFAULT '[]',
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_import_items_status ON import_items (status, id)`,
 ];

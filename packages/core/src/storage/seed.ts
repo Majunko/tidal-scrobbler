@@ -1,11 +1,12 @@
 import { buildDemoDataset, type DemoDataset } from '../fixtures/demo.js';
-import type { Storage } from './types.js';
+import type { NewImportItem, Storage } from './types.js';
 
 export interface SeedResult {
   tracks: number;
   inserted: number;
   cursors: number;
   configKeys: number;
+  review: number;
 }
 
 /**
@@ -29,10 +30,19 @@ export const seedStorage = async (
     await storage.setConfig(key, value);
   }
 
+  const reviewItems: NewImportItem[] = dataset.review.map((item) => ({
+    line: item.line,
+    status: 'review',
+    candidates: JSON.stringify(item.candidates),
+  }));
+  await storage.clearImportBatch('demo');
+  const review = await storage.insertImportItems('demo', reviewItems);
+
   return {
     tracks: dataset.tracks.length,
     inserted,
     cursors: dataset.cursors.length,
     configKeys: Object.keys(dataset.config).length,
+    review,
   };
 };

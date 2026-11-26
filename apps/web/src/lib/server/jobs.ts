@@ -1,21 +1,31 @@
 import { randomUUID } from 'node:crypto';
 import {
   chunkArray,
+  classifyLines,
   importHistory,
   joinArtists,
   planCleanup,
   sortArtistString,
   type HistorySourceConfig,
+  type ParsedTrackLine,
   type PlaylistSong,
   type Storage,
   type TidalPort,
 } from '@tidal/core';
 
+export type JobKind = 'cleanup' | 'import';
 export type JobStatus = 'running' | 'done' | 'error';
 
-export type JobPhase = 'starting' | 'import' | 'playlist' | 'matching' | 'removing' | 'done';
+export type JobPhase =
+  | 'starting'
+  | 'import'
+  | 'searching'
+  | 'playlist'
+  | 'matching'
+  | 'removing'
+  | 'done';
 
-export interface JobResultSummary {
+export interface CleanupJobResult {
   fetched: number;
   inserted: number;
   listened: number;
@@ -24,9 +34,20 @@ export interface JobResultSummary {
   survivors: number;
 }
 
+export interface ImportJobResult {
+  total: number;
+  imported: number;
+  review: number;
+  notfound: number;
+  added: number;
+  alreadyPresent: number;
+}
+
+export type JobResult = CleanupJobResult | ImportJobResult;
+
 export interface JobSnapshot {
   id: string;
-  kind: 'cleanup';
+  kind: JobKind;
   status: JobStatus;
   phase: JobPhase;
   done: number;
@@ -35,7 +56,11 @@ export interface JobSnapshot {
   startedAt: string;
   finishedAt: string | null;
   error: string | null;
-  result: JobResultSummary | null;
+  result: JobResult | null;
+}
+
+interface JobContext {
+  update: (patch: Partial<Omit<JobSnapshot, 'id' | 'kind'>>) => void;
 }
 
 const MAX_JOBS = 20;
@@ -44,7 +69,7 @@ const jobs = new Map<string, JobSnapshot>();
 const listeners = new Map<string, Set<(snapshot: JobSnapshot) => void>>();
 let activeJobId: string | null = null;
 
-const update = (id: string, patch: Partial<JobSnapshot>): void => {
+const update = (id: string, patch: Partial<Omit<JobSnapshot, 'id' | 'kind'>>): void => {
   const current = jobs.get(id);
   if (!current) return;
   const next = { ...current, ...patch };
@@ -83,124 +108,16 @@ export const subscribeJob = (
   };
 };
 
-export interface StartCleanupOptions {
-  storage: Storage;
-  tidal: TidalPort;
-  playlistId: string;
-  /** Skip the import step (the demo already has history). */
-  history?: HistorySourceConfig | null;
-}
-
-const runJob = async (
-  id: string,
-  { storage, tidal, playlistId, history }: StartCleanupOptions,
-): Promise<void> => {
-  try {
-    let fetched = 0;
-    let inserted = 0;
-
-    if (history) {
-      update(id, { phase: 'import', message: 'Importing new listens…', done: 0, total: null });
-      const imported = await importHistory({
-        storage,
-        config: history,
-        onLog: (message) => update(id, { message }),
-        onPage: (page, total) =>
-          update(id, {
-            phase: 'import',
-            done: page,
-            total,
-            message: `Fetching page ${page}/${total}`,
-          }),
-      });
-      fetched = imported.fetched;
-      inserted = imported.inserted;
-    }
-
-    update(id, { phase: 'playlist', message: 'Fetching playlist…', done: 0, total: null });
-    const items = await tidal.getPlaylistItems(playlistId);
-    update(id, { total: items.length, message: `Playlist: ${items.length} item(s)` });
-
-    const details = await tidal.getTracks([...new Set(items.map((item) => item.id))]);
-    const byId = new Map(details.map((track) => [track.id, track]));
-    const playlist: PlaylistSong[] = items.map((item) => {
-      const detail = byId.get(item.id);
-      return {
-        id: item.id,
-        itemId: item.itemId,
-        name: detail?.fullTitle ?? '',
-        artist: detail ? joinArtists(detail.artists) : '',
-      };
-    });
-    update(id, { done: items.length, message: 'Playlist loaded' });
-
-    const stored = await storage.getTracks();
-    const library = stored.map((track) => ({
-      name: track.name,
-      artist: sortArtistString(track.artist),
-    }));
-
-    update(id, { phase: 'matching', message: 'Matching against your history…' });
-    const plan = planCleanup(playlist, library);
-
-    update(id, {
-      phase: 'removing',
-      done: 0,
-      total: plan.toRemove.length,
-      message: `${plan.toRemove.length} item(s) to remove`,
-    });
-
-    let removed = 0;
-    for (const batch of chunkArray(plan.toRemove, REMOVE_BATCH_SIZE)) {
-      await tidal.removeFromPlaylist(
-        playlistId,
-        batch.map((song) => ({ id: song.id, itemId: song.itemId })),
-      );
-      removed += batch.length;
-      update(id, { done: removed, message: `Removed ${removed}/${plan.toRemove.length}` });
-    }
-
-    update(id, {
-      status: 'done',
-      phase: 'done',
-      done: removed,
-      message: 'Playlist cleaned',
-      finishedAt: new Date().toISOString(),
-      result: {
-        fetched,
-        inserted,
-        listened: plan.listened.length,
-        duplicates: plan.duplicates.length,
-        removed,
-        survivors: plan.survivors.length,
-      },
-    });
-  } catch (error) {
-    update(id, {
-      status: 'error',
-      phase: 'done',
-      error: (error as Error).message,
-      message: 'Job failed',
-      finishedAt: new Date().toISOString(),
-    });
-  } finally {
-    activeJobId = null;
-  }
-};
-
-/**
- * Start a cleanup job, or return the one already running.
- *
- * The job runs in-process: adapter-node keeps the server alive, so there is no
- * timeout to fight and no queue to operate.
- */
-export const startCleanup = (options: StartCleanupOptions): JobSnapshot => {
+const startJob = (
+  kind: JobKind,
+  runner: (context: JobContext) => Promise<JobResult>,
+): JobSnapshot => {
   const running = getActiveJobSnapshot();
   if (running?.status === 'running') return running;
 
   const snapshot: JobSnapshot = {
     id: randomUUID(),
-    kind: 'cleanup',
+    kind,
     status: 'running',
     phase: 'starting',
     done: 0,
@@ -214,6 +131,183 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot => {
 
   remember(snapshot);
   activeJobId = snapshot.id;
-  void runJob(snapshot.id, options);
+
+  const context: JobContext = { update: (patch) => update(snapshot.id, patch) };
+
+  void (async () => {
+    try {
+      const result = await runner(context);
+      update(snapshot.id, {
+        status: 'done',
+        phase: 'done',
+        message: 'Finished',
+        finishedAt: new Date().toISOString(),
+        result,
+      });
+    } catch (error) {
+      update(snapshot.id, {
+        status: 'error',
+        phase: 'done',
+        error: (error as Error).message,
+        message: 'Job failed',
+        finishedAt: new Date().toISOString(),
+      });
+    } finally {
+      activeJobId = null;
+    }
+  })();
+
   return snapshot;
 };
+
+export interface StartCleanupOptions {
+  storage: Storage;
+  tidal: TidalPort;
+  playlistId: string;
+  /** Skip the import step (the demo already has history). */
+  history?: HistorySourceConfig | null;
+}
+
+/**
+ * Import new listens, then remove listened tracks and duplicates.
+ */
+export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
+  startJob('cleanup', async ({ update: set }) => {
+    const { storage, tidal, playlistId, history } = options;
+    let fetched = 0;
+    let inserted = 0;
+
+    if (history) {
+      set({ phase: 'import', message: 'Importing new listens…', done: 0, total: null });
+      const imported = await importHistory({
+        storage,
+        config: history,
+        onLog: (message) => set({ message }),
+        onPage: (page, total) =>
+          set({ phase: 'import', done: page, total, message: `Fetching page ${page}/${total}` }),
+      });
+      fetched = imported.fetched;
+      inserted = imported.inserted;
+    }
+
+    set({ phase: 'playlist', message: 'Fetching playlist…', done: 0, total: null });
+    const items = await tidal.getPlaylistItems(playlistId);
+    set({ total: items.length, message: `Playlist: ${items.length} item(s)` });
+
+    const details = await tidal.getTracks([...new Set(items.map((item) => item.id))]);
+    const byId = new Map(details.map((track) => [track.id, track]));
+    const playlist: PlaylistSong[] = items.map((item) => {
+      const detail = byId.get(item.id);
+      return {
+        id: item.id,
+        itemId: item.itemId,
+        name: detail?.fullTitle ?? '',
+        artist: detail ? joinArtists(detail.artists) : '',
+      };
+    });
+    set({ done: items.length, message: 'Playlist loaded' });
+
+    const stored = await storage.getTracks();
+    const library = stored.map((track) => ({
+      name: track.name,
+      artist: sortArtistString(track.artist),
+    }));
+
+    set({ phase: 'matching', message: 'Matching against your history…' });
+    const plan = planCleanup(playlist, library);
+
+    set({
+      phase: 'removing',
+      done: 0,
+      total: plan.toRemove.length,
+      message: `${plan.toRemove.length} item(s) to remove`,
+    });
+
+    let removed = 0;
+    for (const batch of chunkArray(plan.toRemove, REMOVE_BATCH_SIZE)) {
+      await tidal.removeFromPlaylist(
+        playlistId,
+        batch.map((song) => ({ id: song.id, itemId: song.itemId })),
+      );
+      removed += batch.length;
+      set({ done: removed, message: `Removed ${removed}/${plan.toRemove.length}` });
+    }
+
+    return {
+      fetched,
+      inserted,
+      listened: plan.listened.length,
+      duplicates: plan.duplicates.length,
+      removed,
+      survivors: plan.survivors.length,
+    };
+  });
+
+export interface StartImportOptions {
+  storage: Storage;
+  tidal: TidalPort;
+  playlistId: string;
+  lines: ParsedTrackLine[];
+}
+
+/**
+ * Search a pasted list on Tidal, store the classification, and add the
+ * unambiguous matches to the playlist. Ambiguous ones land in the review queue.
+ */
+export const startImportList = (options: StartImportOptions): JobSnapshot =>
+  startJob('import', async ({ update: set }) => {
+    const { storage, tidal, playlistId, lines } = options;
+
+    set({
+      phase: 'searching',
+      message: `Searching ${lines.length} track(s)…`,
+      done: 0,
+      total: lines.length,
+    });
+
+    const { items } = await classifyLines({
+      tidal,
+      lines,
+      onProgress: (done, total, line) => set({ phase: 'searching', done, total, message: line }),
+    });
+
+    const batchId = randomUUID();
+    await storage.insertImportItems(
+      batchId,
+      items.map((item) => ({
+        line: item.line,
+        status: item.status,
+        tidalId: item.tidalId,
+        candidates: JSON.stringify(item.candidates),
+      })),
+    );
+
+    const imported = items.filter((item) => item.status === 'imported' && item.tidalId);
+    const existing = await tidal.getPlaylistTrackIds(playlistId);
+    const toAdd = imported.filter((item) => !existing.has(String(item.tidalId)));
+
+    let added = 0;
+    if (toAdd.length) {
+      set({
+        phase: 'removing',
+        message: 'Adding matches to the playlist…',
+        done: 0,
+        total: toAdd.length,
+      });
+      added = (
+        await tidal.addToPlaylist(
+          playlistId,
+          toAdd.map((item) => item.tidalId as string),
+        )
+      ).added;
+    }
+
+    return {
+      total: items.length,
+      imported: imported.length,
+      review: items.filter((item) => item.status === 'review').length,
+      notfound: items.filter((item) => item.status === 'notfound').length,
+      added,
+      alreadyPresent: imported.length - toAdd.length,
+    };
+  });
