@@ -10,5 +10,4 @@ export interface TrackLike {
   date?: string | null;
   id?: string | number;
   itemId?: string | null;
-  [key: string]: unknown;
 }

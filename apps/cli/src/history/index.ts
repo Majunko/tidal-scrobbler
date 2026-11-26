@@ -1,0 +1,87 @@
+import type { Storage } from '@tidal/core';
+import type { CliConfig } from '../config.js';
+import { sleep } from '../progress.js';
+import { fetchLastfmHistory } from './lastfm.js';
+import { fetchListenbrainzHistory } from './listenbrainz.js';
+import type { FetchHistoryResult } from './types.js';
+
+export interface ImportHistoryOptions {
+  storage: Storage;
+  config: CliConfig;
+  fetchImpl?: typeof fetch;
+  sleepImpl?: (ms: number) => Promise<void>;
+  onLog?: (message: string) => void;
+  onProgress?: (message: string) => void;
+  onPage?: (page: number, total: number) => void;
+}
+
+export interface ImportHistoryResult {
+  source: string;
+  fetched: number;
+  inserted: number;
+  complete: boolean;
+  cursor: number | null;
+}
+
+/**
+ * Fetch new listens since the stored cursor and upsert them.
+ *
+ * The cursor only advances when the fetch completed, so a partial run is
+ * retried from the same point instead of silently skipping history.
+ */
+export const importHistory = async ({
+  storage,
+  config,
+  fetchImpl,
+  sleepImpl = sleep,
+  onLog = () => {},
+  onProgress,
+  onPage,
+}: ImportHistoryOptions): Promise<ImportHistoryResult> => {
+  const source = config.source;
+  const storedCursor = await storage.importCursor(source);
+  const fromEpoch = storedCursor ?? 0;
+
+  const result: FetchHistoryResult =
+    source === 'listenbrainz'
+      ? await fetchListenbrainzHistory({
+          username: config.listenbrainz?.username ?? '',
+          token: config.listenbrainz?.token ?? null,
+          fromEpoch,
+          fetchImpl,
+          sleepImpl,
+          onProgress,
+          onPage,
+        })
+      : await fetchLastfmHistory({
+          username: config.lastfm?.username ?? '',
+          apiKey: config.lastfm?.apiKey ?? '',
+          fromEpoch,
+          fetchImpl,
+          sleepImpl,
+          onProgress,
+          onPage,
+        });
+
+  onLog(`Fetched ${result.tracks.length} track(s) from ${source}.`);
+
+  // Save oldest -> newest so `getLatestTrack()` reflects the real last listen.
+  const inserted = await storage.upsertTracks([...result.tracks].reverse());
+  onLog(`Inserted ${inserted} new track(s).`);
+
+  let cursor: number | null = storedCursor;
+  if (result.complete) {
+    if (result.tracks.length > 0) {
+      cursor = Math.max(
+        ...result.tracks.map((track) => Math.floor(new Date(track.date).getTime() / 1000)),
+      );
+    } else {
+      cursor = Math.floor(Date.now() / 1000);
+    }
+    await storage.setImportCursor(source, cursor);
+  } else {
+    onLog('Fetch did not complete; import cursor left unchanged.');
+  }
+
+  return { source, fetched: result.tracks.length, inserted, complete: result.complete, cursor };
+};

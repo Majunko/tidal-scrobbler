@@ -17,3 +17,4 @@ export type {
 } from './fixtures/demo.js';
 export { buildDemoDataset } from './fixtures/demo.js';
 export { chunkArray } from './utils/chunk.js';
+export { parseTrackLine, type ParsedTrackLine } from './utils/track-line.js';

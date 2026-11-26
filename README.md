@@ -1,21 +1,68 @@
 # tidal-scrobbler
 
-Versión web self-hosted de [`tidal_scrobbler_cli`](../tidal_scrobbler_cli).
+Versión web self-hosted de [`tidal_scrobbler_cli`](../tidal_scrobbler_cli), más el
+CLI original migrado sobre el mismo núcleo.
 
-Limpia tu playlist de Tidal con tu historial real de Last.fm / ListenBrainz,
-con una cola de revisión para los tracks ambiguos.
+Limpia tu playlist de Tidal con tu historial real de Last.fm / ListenBrainz y
+deja en una cola de revisión los tracks ambiguos.
 
 > Uso personal y **no comercial**. Requiere que crees tu propia aplicación en
 > [developer.tidal.com](https://developer.tidal.com). No está afiliado a TIDAL.
 
-## Estado
+## Estructura
 
-Fase 1 en curso: `packages/core` (lógica pura, sin framework).
+```
+packages/core   Lógica pura: matching, Tidal (puerto real + falso), SQLite, fixtures
+apps/cli        El CLI, sobre @tidal/core
+apps/web        SvelteKit (pendiente, fase 5)
+```
+
+## Instalación
 
 ```bash
 npm install
-npm test
 npm run build
+npm test
 ```
 
+## CLI
+
+```bash
+cd apps/cli
+cp .env.example .env      # rellena TIDAL_CLIENT_ID/SECRET y el historial
+npm run oauth             # autoriza Tidal y guarda los tokens en .env
+npm run check             # valida la configuración
+npm run start             # importa historial y limpia la playlist
+```
+
+Comandos opcionales:
+
+```bash
+npm run migrate           # añade beatport_pending.txt a la playlist
+npm run migrate -- --dry-run
+npm run beatport          # top-100 de Beatport -> beatport_pending.txt
+```
+
+## Estado
+
+| Fase | Estado |
+|---|---|
+| 1. core/matching | ✅ |
+| 2. core/storage + seed demo | ✅ |
+| 3. core/tidal (puerto, cliente real y falso, OAuth) | ✅ |
+| 4. CLI sobre el core | ✅ |
+| 5. SvelteKit + Docker + modo demo | pendiente |
+| 6. Wizard + OAuth en la web | pendiente |
+| 7. Jobs + SSE + dashboard | pendiente |
+| 8. Import + cola de revisión | pendiente |
+
 Plan completo: `~/.opencode/plan/tidal-web-plan.md`
+
+## Diferencias con el CLI original
+
+- La limpieza borra **todas** las ocurrencias de un track escuchado o duplicado
+  en una sola pasada. El original deduplicaba por id de track y necesitaba
+  varias ejecuciones.
+- `npm run setup` (wizard interactivo) y `migrate-to-supabase` no se han
+  portado: el primero lo sustituye el wizard web y el segundo no aplica a una
+  instalación single-user con SQLite.
