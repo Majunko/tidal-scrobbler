@@ -1,0 +1,26 @@
+{
+  "name": "tidal-scrobbler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted web version of tidal_scrobbler_cli",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "npm run build -w @tidal/core",
+    "test": "npm run test -w @tidal/core",
+    "typecheck": "npm run typecheck -w @tidal/core",
+    "parity": "node scripts/parity-check.mjs",
+    "seed:demo": "npm run build && node packages/core/dist/bin/seed-demo.js"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
