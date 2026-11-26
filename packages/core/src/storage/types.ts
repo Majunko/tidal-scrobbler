@@ -44,4 +44,9 @@ export interface Storage {
   getConfig(key: string): Promise<string | null>;
   setConfig(key: string, value: string): Promise<void>;
   getAllConfig(): Promise<Record<string, string>>;
+
+  /** Encrypted values (tokens, API keys). Stored separately from config. */
+  getSecret(key: string): Promise<string | null>;
+  setSecret(key: string, value: string): Promise<void>;
+  deleteSecret(key: string): Promise<void>;
 }

@@ -76,8 +76,8 @@ docker compose -f docker-compose.demo.yml up -d
 | 3. core/tidal (puerto, cliente real y falso, OAuth) | ✅        |
 | 4. CLI sobre el core                                | ✅        |
 | 5. SvelteKit + Docker + modo demo                   | ✅        |
-| 6. Wizard + OAuth en la web                         | en curso  |
-| 7. Jobs + SSE + dashboard                           | pendiente |
+| 6. Wizard + OAuth en la web                         | ✅        |
+| 7. Jobs + SSE + dashboard                           | en curso  |
 | 8. Import + cola de revisión                        | pendiente |
 
 Plan completo: `~/.opencode/plan/tidal-web-plan.md`

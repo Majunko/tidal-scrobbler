@@ -140,6 +140,36 @@ describe('config', () => {
   });
 });
 
+describe('secrets', () => {
+  it('returns null for a missing secret', async () => {
+    expect(await storage.getSecret('tidal_tokens')).toBeNull();
+  });
+
+  it('stores and overwrites a secret', async () => {
+    await storage.setSecret('tidal_tokens', 'v1.a.b.c');
+    expect(await storage.getSecret('tidal_tokens')).toBe('v1.a.b.c');
+
+    await storage.setSecret('tidal_tokens', 'v1.d.e.f');
+    expect(await storage.getSecret('tidal_tokens')).toBe('v1.d.e.f');
+  });
+
+  it('keeps secrets out of the config dump', async () => {
+    await storage.setSecret('tidal_tokens', 'v1.a.b.c');
+    await storage.setConfig('playlist_id', 'abc');
+    expect(await storage.getAllConfig()).toEqual({ playlist_id: 'abc' });
+  });
+
+  it('deletes a secret', async () => {
+    await storage.setSecret('oauth_state', 'x');
+    await storage.deleteSecret('oauth_state');
+    expect(await storage.getSecret('oauth_state')).toBeNull();
+  });
+
+  it('deleting a missing secret is a no-op', async () => {
+    await expect(storage.deleteSecret('nope')).resolves.toBeUndefined();
+  });
+});
+
 describe('connection handling', () => {
   it('throws when used before connect', async () => {
     const orphan = createSqliteStorage({ path: ':memory:' });

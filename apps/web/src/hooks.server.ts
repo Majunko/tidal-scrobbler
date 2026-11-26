@@ -17,6 +17,12 @@ export const handle: Handle = async ({ event, resolve }) => {
     !hasPassword || verifySessionToken(event.cookies.get(SESSION_COOKIE), config.dataDir);
 
   const path = event.url.pathname;
+
+  // Demo instances must never touch the data volume through the setup flow.
+  if (config.demoMode && (path === '/callback' || path.startsWith('/setup'))) {
+    throw redirect(303, '/');
+  }
+
   if (!event.locals.authenticated && !isPublic(path)) {
     if (path.startsWith('/api/')) {
       return new Response('Unauthorized', { status: 401 });

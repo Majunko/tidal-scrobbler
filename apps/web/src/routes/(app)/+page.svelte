@@ -75,9 +75,15 @@
   <section class="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 text-sm">
     <h2 class="text-base font-medium text-amber-300">Not configured</h2>
     <p class="mt-2 text-muted">
-      The setup wizard lands in the next phase. For now, configuration comes from the
-      <code class="rounded bg-ink px-1.5 py-0.5">.env</code> file used by the CLI.
+      Connect your own Tidal application and pick a playlist. Credentials and tokens are stored
+      encrypted in your database.
     </p>
+    <a
+      href="/setup"
+      class="mt-4 inline-block rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+    >
+      Start setup
+    </a>
   </section>
 {/if}
 

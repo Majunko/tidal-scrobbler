@@ -26,4 +26,9 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
      key TEXT PRIMARY KEY,
      value TEXT NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS secrets (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   )`,
 ];
