@@ -8,7 +8,7 @@ import {
 } from '../../../lib/server/settings';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ url }) => {
   const ctx = await createSettingsContext();
   if (!(await readTidalTokens(ctx))) throw redirect(303, '/setup');
 
@@ -16,10 +16,22 @@ export const load: PageServerLoad = async () => {
   if (!tidal) throw redirect(303, '/setup');
 
   const state = await loadOnboardingState(ctx);
+  const change = url.searchParams.has('change');
+
   try {
-    return { playlists: await tidal.getUserPlaylists(), selected: state.playlistId, error: null };
+    return {
+      playlists: await tidal.getUserPlaylists(),
+      selected: state.playlistId,
+      error: null,
+      change,
+    };
   } catch (error) {
-    return { playlists: [], selected: state.playlistId, error: (error as Error).message };
+    return {
+      playlists: [],
+      selected: state.playlistId,
+      error: (error as Error).message,
+      change,
+    };
   }
 };
 
@@ -39,6 +51,10 @@ export const actions: Actions = {
     if (!playlist) return fail(400, { error: 'That playlist no longer exists.' });
 
     await savePlaylist(ctx, playlist.id, playlist.title);
-    throw redirect(303, '/setup/source');
+
+    // Changing an already configured playlist should return to the app, not
+    // restart the wizard at the history step.
+    const done = (await ctx.storage.getConfig('onboarding_done')) === 'true';
+    throw redirect(303, done ? '/' : '/setup/source');
   },
 };

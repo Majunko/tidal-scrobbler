@@ -8,13 +8,26 @@
   }
 
   interface Props {
-    data: { playlists: Playlist[]; selected: string | null; error: string | null };
+    data: {
+      playlists: Playlist[];
+      selected: string | null;
+      error: string | null;
+      change: boolean;
+    };
     form: { error?: string } | null;
   }
 
   let { data, form }: Props = $props();
 
   let query = $state('');
+  // Seed once from the server data: the user toggles it afterwards, so we do
+  // not want it to follow prop changes.
+  // svelte-ignore state_referenced_locally
+  let showList = $state(data.change || !data.selected);
+
+  const selectedPlaylist = $derived(
+    data.playlists.find((playlist) => playlist.id === data.selected) ?? null,
+  );
   const visible = $derived(filterByTitle(data.playlists, query));
   const searching = $derived(query.trim().length > 0);
 </script>
@@ -32,6 +45,29 @@
   <p class="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
     {data.error}
   </p>
+{:else if selectedPlaylist && !showList}
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-panel p-5">
+    <div>
+      <p class="text-sm text-muted">Current playlist</p>
+      <p class="mt-1 text-lg font-medium">{selectedPlaylist.title}</p>
+    </div>
+
+    <div class="flex gap-3">
+      <button
+        type="button"
+        onclick={() => (showList = true)}
+        class="rounded-lg border border-accent/40 px-4 py-2 text-sm text-accent transition hover:bg-accent/10"
+      >
+        Change playlist
+      </button>
+      <a
+        href="/"
+        class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90"
+      >
+        Done
+      </a>
+    </div>
+  </div>
 {:else}
   <div class="mt-6">
     <label class="block">
@@ -78,11 +114,23 @@
       <p class="text-sm text-red-400" role="alert">{form.error}</p>
     {/if}
 
-    <button
-      type="submit"
-      class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
-    >
-      Save playlist
-    </button>
+    <div class="flex gap-3">
+      <button
+        type="submit"
+        class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+      >
+        Save playlist
+      </button>
+
+      {#if selectedPlaylist}
+        <button
+          type="button"
+          onclick={() => (showList = false)}
+          class="rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200"
+        >
+          Cancel
+        </button>
+      {/if}
+    </div>
   </form>
 {/if}

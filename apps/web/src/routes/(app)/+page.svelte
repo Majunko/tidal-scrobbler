@@ -49,7 +49,17 @@
 
 <h1 class="text-3xl font-semibold tracking-tight">Dashboard</h1>
 {#if data.playlistName}
-  <p class="mt-1 text-muted">{data.playlistName}</p>
+  <p class="mt-1 flex flex-wrap items-center gap-3 text-muted">
+    <span>{data.playlistName}</span>
+    {#if data.mode === 'live'}
+      <a
+        href="/setup/playlist?change=1"
+        class="rounded-lg border border-line px-3 py-1 text-xs transition hover:text-slate-200"
+      >
+        Change playlist
+      </a>
+    {/if}
+  </p>
 {/if}
 
 <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
