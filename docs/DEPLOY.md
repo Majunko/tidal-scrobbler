@@ -17,6 +17,30 @@ cuenta real, así que no queda expuesta a la red local por defecto. Si quieres
 acceder desde otro dispositivo, cambia a `3000:3000` y asegúrate de que
 `AUTH_PASSWORD` está definida.
 
+## Desarrollo remoto (túnel SSH)
+
+El dev server escucha en `127.0.0.1:3000` (fijado en `apps/web/vite.config.ts`,
+con `strictPort`). Así coincide con el redirect URI que registras en Tidal y con
+el `ORIGIN` por defecto.
+
+Si desarrollas en un servidor y abres el navegador desde tu PC:
+
+1. Crea el túnel **local 3000 → `127.0.0.1:3000`** del servidor.
+   Usa `127.0.0.1` como destino, no `localhost`: el dev server solo escucha en
+   IPv4 y `localhost` puede resolverse a `::1`.
+2. Abre `http://localhost:3000` en tu navegador.
+3. En la app de Tidal, el redirect URI debe ser exactamente el que muestra el
+   wizard: `http://localhost:3000/callback`.
+4. No pongas `ORIGIN` con la IP del servidor: el callback lo abre _tu_ navegador,
+   así que tiene que ser `http://localhost:3000`.
+
+Si el túnel devuelve "connection reset", normalmente no hay nada escuchando en
+el puerto de destino:
+
+```bash
+ss -ltnp | grep 3000        # debe mostrar 127.0.0.1:3000
+```
+
 ## Variables de entorno
 
 | Variable                 | Por defecto              | Notas                                                              |

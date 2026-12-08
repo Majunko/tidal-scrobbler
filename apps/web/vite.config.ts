@@ -9,6 +9,19 @@ const kit = await sveltekit({ adapter: adapter({ out: 'build' }) });
 
 export default defineConfig({
   plugins: [...tailwindcss(), ...kit],
+  // Dev server on 3000 to match the redirect URI the Tidal app registers
+  // (http://localhost:3000/callback) and the default ORIGIN. Without this Vite
+  // picks 5173 and an SSH tunnel pointed at 3000 resets the connection.
+  server: {
+    host: '127.0.0.1',
+    port: 3000,
+    strictPort: true,
+  },
+  preview: {
+    host: '127.0.0.1',
+    port: 3000,
+    strictPort: true,
+  },
   // Bundle @tidal/core into the server output instead of leaving it external:
   // its `node:sqlite` import stays a Node builtin, and the runtime image needs
   // no workspace symlinks. Simpler Docker, same behaviour.

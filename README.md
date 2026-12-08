@@ -56,7 +56,7 @@ pnpm beatport             # top-100 de Beatport -> beatport_pending.txt
 
 ```bash
 export AUTH_PASSWORD='algo-largo'
-pnpm dev                  # desarrollo en http://localhost:5173
+pnpm dev                  # desarrollo en http://localhost:3000
 # o producción:
 docker compose up -d      # http://localhost:3000
 ```
