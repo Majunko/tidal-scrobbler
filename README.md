@@ -69,16 +69,16 @@ docker compose -f docker-compose.demo.yml up -d
 
 ## Estado
 
-| Fase                                                | Estado   |
-| --------------------------------------------------- | -------- |
-| 1. core/matching                                    | ✅       |
-| 2. core/storage + seed demo                         | ✅       |
-| 3. core/tidal (puerto, cliente real y falso, OAuth) | ✅       |
-| 4. CLI sobre el core                                | ✅       |
-| 5. SvelteKit + Docker + modo demo                   | ✅       |
-| 6. Wizard + OAuth en la web                         | ✅       |
-| 7. Jobs + SSE + dashboard                           | ✅       |
-| 8. Import + cola de revisión                        | ✅        |
+| Fase                                                | Estado |
+| --------------------------------------------------- | ------ |
+| 1. core/matching                                    | ✅     |
+| 2. core/storage + seed demo                         | ✅     |
+| 3. core/tidal (puerto, cliente real y falso, OAuth) | ✅     |
+| 4. CLI sobre el core                                | ✅     |
+| 5. SvelteKit + Docker + modo demo                   | ✅     |
+| 6. Wizard + OAuth en la web                         | ✅     |
+| 7. Jobs + SSE + dashboard                           | ✅     |
+| 8. Import + cola de revisión                        | ✅     |
 
 Plan completo: `~/.opencode/plan/tidal-web-plan.md`
 

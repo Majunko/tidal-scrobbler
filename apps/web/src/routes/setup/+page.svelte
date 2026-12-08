@@ -33,7 +33,12 @@
 <ol class="mt-6 space-y-3 text-sm text-slate-300">
   <li>
     1. Open
-    <a class="text-accent underline" href="https://developer.tidal.com/dashboard" rel="noreferrer">
+    <a
+      class="text-accent underline"
+      href="https://developer.tidal.com/dashboard"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       developer.tidal.com/dashboard
     </a>
     and create an application.
