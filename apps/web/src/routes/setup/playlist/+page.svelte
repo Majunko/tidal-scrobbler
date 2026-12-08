@@ -34,7 +34,9 @@
   );
   const visible = $derived(sortPlaylists(filterByTitle(data.playlists, query), sort));
   const searching = $derived(query.trim().length > 0);
-  const hasCounts = $derived(data.playlists.some((playlist) => playlist.numberOfItems !== null));
+  const hasCounts = $derived(
+    data.playlists.some((playlist) => typeof playlist.numberOfItems === 'number'),
+  );
 </script>
 
 <svelte:head>

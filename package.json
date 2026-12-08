@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @tidal/web dev",
+    "dev": "pnpm --filter @tidal/core build && pnpm --filter @tidal/web dev",
     "build": "pnpm --filter @tidal/core build && pnpm --filter @tidal/cli build && pnpm --filter @tidal/web build",
     "test": "vp test",
     "check": "vp check && pnpm --filter @tidal/web check",

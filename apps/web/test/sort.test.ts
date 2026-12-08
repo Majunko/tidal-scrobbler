@@ -64,6 +64,21 @@ describe('sortPlaylists', () => {
     expect(sortPlaylists(uncounted, 'tracks').map((item) => item.id)).toEqual(['z', 'a']);
   });
 
+  it('ignores undefined metadata from an older payload', () => {
+    const stale = [
+      { id: 'z', title: 'Zeta', lastModifiedAt: undefined, numberOfItems: undefined },
+      { id: 'a', title: 'Alpha', lastModifiedAt: undefined, numberOfItems: undefined },
+    ] as unknown as {
+      id: string;
+      title: string;
+      lastModifiedAt: string | null;
+      numberOfItems: number | null;
+    }[];
+
+    expect(sortPlaylists(stale, 'modified').map((item) => item.id)).toEqual(['z', 'a']);
+    expect(sortPlaylists(stale, 'tracks').map((item) => item.id)).toEqual(['z', 'a']);
+  });
+
   it('does not mutate the input', () => {
     const original = [...playlists];
     sortPlaylists(playlists, 'name');
