@@ -269,8 +269,10 @@ export const createTidalClient = (options: TidalClientOptions): TidalPort => {
 
   const getUserPlaylists = async (): Promise<PlaylistSummary[]> => {
     const playlists: PlaylistSummary[] = [];
+    // Ask Tidal for the order we show by default. If the response omits
+    // lastModifiedAt, the list is still recent-first instead of random.
     let nextPath: string | null =
-      `/playlists?filter[owners.id]=me&countryCode=${countryCode}&locale=${locale}`;
+      `/playlists?filter[owners.id]=me&countryCode=${countryCode}&locale=${locale}&sort=-lastModifiedAt`;
     let page = 0;
 
     while (nextPath && page < MAX_PAGES) {

@@ -178,6 +178,16 @@ describe('createTidalClient: batching', () => {
 });
 
 describe('createTidalClient: playlists', () => {
+  it('asks Tidal for the recently-modified order', async () => {
+    const { fetchImpl, calls } = createFetch([jsonResponse({ data: [], links: { next: null } })]);
+    const { store } = createStore(tokens);
+    const client = buildClient(fetchImpl, store);
+
+    await client.getUserPlaylists();
+
+    expect(calls[0]?.url).toContain('sort=-lastModifiedAt');
+  });
+
   it('maps the metadata used for sorting', async () => {
     const { fetchImpl } = createFetch([
       jsonResponse({

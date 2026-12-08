@@ -48,6 +48,22 @@ describe('sortPlaylists', () => {
     expect(sortPlaylists(invalid, 'modified').map((item) => item.id)).toEqual(['y', 'x']);
   });
 
+  it('keeps the server order when no playlist has a date', () => {
+    const undated = [
+      { id: 'z', title: 'Zeta', lastModifiedAt: null, numberOfItems: 1 },
+      { id: 'a', title: 'Alpha', lastModifiedAt: null, numberOfItems: 1 },
+    ];
+    expect(sortPlaylists(undated, 'modified').map((item) => item.id)).toEqual(['z', 'a']);
+  });
+
+  it('keeps the server order when no playlist has a track count', () => {
+    const uncounted = [
+      { id: 'z', title: 'Zeta', lastModifiedAt: null, numberOfItems: null },
+      { id: 'a', title: 'Alpha', lastModifiedAt: null, numberOfItems: null },
+    ];
+    expect(sortPlaylists(uncounted, 'tracks').map((item) => item.id)).toEqual(['z', 'a']);
+  });
+
   it('does not mutate the input', () => {
     const original = [...playlists];
     sortPlaylists(playlists, 'name');

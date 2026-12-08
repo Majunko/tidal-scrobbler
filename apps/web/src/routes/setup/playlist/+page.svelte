@@ -23,7 +23,7 @@
   let { data, form }: Props = $props();
 
   let query = $state('');
-  let sort = $state<PlaylistSort>('name');
+  let sort = $state<PlaylistSort>('modified');
   // Seed once from the server data: the user toggles it afterwards, so we do
   // not want it to follow prop changes.
   // svelte-ignore state_referenced_locally
@@ -34,6 +34,7 @@
   );
   const visible = $derived(sortPlaylists(filterByTitle(data.playlists, query), sort));
   const searching = $derived(query.trim().length > 0);
+  const hasCounts = $derived(data.playlists.some((playlist) => playlist.numberOfItems !== null));
 </script>
 
 <svelte:head>
@@ -93,7 +94,9 @@
       >
         <option value="name">Name (A–Z)</option>
         <option value="modified">Recently modified</option>
-        <option value="tracks">Most tracks</option>
+        {#if hasCounts}
+          <option value="tracks">Most tracks</option>
+        {/if}
       </select>
     </label>
   </div>
