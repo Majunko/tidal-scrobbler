@@ -92,8 +92,8 @@
         bind:value={sort}
         class="w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-slate-100 outline-none focus:border-accent"
       >
-        <option value="name">Name (A–Z)</option>
         <option value="modified">Recently modified</option>
+        <option value="name">Name (A–Z)</option>
         {#if hasCounts}
           <option value="tracks">Most tracks</option>
         {/if}
