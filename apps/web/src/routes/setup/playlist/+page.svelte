@@ -88,7 +88,10 @@
   </div>
 
   <form method="POST" class="mt-6 space-y-4">
-    <fieldset class="space-y-2">
+    <fieldset
+      class="scroll-thin max-h-80 space-y-2 overflow-y-auto rounded-xl border border-line bg-ink/30 p-2"
+    >
+      <legend class="sr-only">Playlists</legend>
       {#each visible as playlist (playlist.id)}
         <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3">
           <input
