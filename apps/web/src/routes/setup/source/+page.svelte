@@ -20,19 +20,30 @@
   <fieldset class="space-y-2">
     <legend class="mb-2 text-sm text-muted">Source</legend>
 
-    <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3">
+    <label
+      class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3 transition hover:border-line/80 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/5"
+    >
       <input
         type="radio"
         name="source"
         value="listenbrainz"
         checked={data.source !== 'lastfm'}
         required
+        class="radio-dot"
       />
       <span>ListenBrainz</span>
     </label>
 
-    <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3">
-      <input type="radio" name="source" value="lastfm" checked={data.source === 'lastfm'} />
+    <label
+      class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3 transition hover:border-line/80 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/5"
+    >
+      <input
+        type="radio"
+        name="source"
+        value="lastfm"
+        checked={data.source === 'lastfm'}
+        class="radio-dot"
+      />
       <span>Last.fm</span>
     </label>
   </fieldset>

@@ -46,7 +46,7 @@
 
           {#each item.candidates as candidate, index}
             <label
-              class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm"
+              class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm transition hover:border-line/80 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/5"
             >
               <input
                 type="radio"
@@ -54,6 +54,7 @@
                 value={candidate.id}
                 checked={index === 0}
                 required
+                class="radio-dot"
               />
               <span class="flex-1">
                 <span class="block">{candidate.fullTitle || '?'}</span>

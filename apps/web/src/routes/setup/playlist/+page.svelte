@@ -93,13 +93,16 @@
     >
       <legend class="sr-only">Playlists</legend>
       {#each visible as playlist (playlist.id)}
-        <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3">
+        <label
+          class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3 transition hover:border-line/80 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/5"
+        >
           <input
             type="radio"
             name="playlistId"
             value={playlist.id}
             checked={data.selected === playlist.id}
             required
+            class="radio-dot"
           />
           <span class="flex-1">{playlist.title}</span>
           <span class="text-xs text-muted">{playlist.privacy}</span>
