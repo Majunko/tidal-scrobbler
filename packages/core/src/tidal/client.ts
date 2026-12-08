@@ -28,6 +28,8 @@ interface JsonApiResource {
     name?: string;
     accessType?: string;
     playlistType?: string;
+    lastModifiedAt?: string;
+    numberOfItems?: number;
   };
   relationships?: { artists?: { data?: Array<{ id?: string | number }> } };
   meta?: { itemId?: string | number | null };
@@ -280,6 +282,11 @@ export const createTidalClient = (options: TidalClientOptions): TidalPort => {
           title: entry.attributes?.name ?? '(untitled)',
           privacy: entry.attributes?.accessType ?? 'unknown',
           type: entry.attributes?.playlistType ?? '',
+          lastModifiedAt: entry.attributes?.lastModifiedAt ?? null,
+          numberOfItems:
+            typeof entry.attributes?.numberOfItems === 'number'
+              ? entry.attributes.numberOfItems
+              : null,
         });
       }
       nextPath = data?.links?.next ?? null;

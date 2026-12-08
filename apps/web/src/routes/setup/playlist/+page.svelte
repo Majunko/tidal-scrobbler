@@ -1,10 +1,13 @@
 <script lang="ts">
   import { filterByTitle } from '../../../lib/search';
+  import { sortPlaylists, type PlaylistSort } from '../../../lib/sort';
 
   interface Playlist {
     id: string;
     title: string;
     privacy: string;
+    lastModifiedAt: string | null;
+    numberOfItems: number | null;
   }
 
   interface Props {
@@ -20,6 +23,7 @@
   let { data, form }: Props = $props();
 
   let query = $state('');
+  let sort = $state<PlaylistSort>('name');
   // Seed once from the server data: the user toggles it afterwards, so we do
   // not want it to follow prop changes.
   // svelte-ignore state_referenced_locally
@@ -28,7 +32,7 @@
   const selectedPlaylist = $derived(
     data.playlists.find((playlist) => playlist.id === data.selected) ?? null,
   );
-  const visible = $derived(filterByTitle(data.playlists, query));
+  const visible = $derived(sortPlaylists(filterByTitle(data.playlists, query), sort));
   const searching = $derived(query.trim().length > 0);
 </script>
 
@@ -69,8 +73,8 @@
     </div>
   </div>
 {:else}
-  <div class="mt-6">
-    <label class="block">
+  <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+    <label class="block flex-1">
       <span class="sr-only">Search playlists</span>
       <input
         type="search"
@@ -80,12 +84,25 @@
         class="w-full rounded-lg border border-line bg-panel px-3 py-2 text-slate-100 outline-none focus:border-accent"
       />
     </label>
-    {#if searching}
-      <p class="mt-2 text-xs text-muted" aria-live="polite">
-        {visible.length} of {data.playlists.length} playlist(s)
-      </p>
-    {/if}
+
+    <label class="block sm:w-56">
+      <span class="sr-only">Sort playlists</span>
+      <select
+        bind:value={sort}
+        class="w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-slate-100 outline-none focus:border-accent"
+      >
+        <option value="name">Name (A–Z)</option>
+        <option value="modified">Recently modified</option>
+        <option value="tracks">Most tracks</option>
+      </select>
+    </label>
   </div>
+
+  {#if searching}
+    <p class="mt-2 text-xs text-muted" aria-live="polite">
+      {visible.length} of {data.playlists.length} playlist(s)
+    </p>
+  {/if}
 
   <form method="POST" class="mt-6 space-y-4">
     <fieldset
@@ -105,7 +122,9 @@
             class="radio-dot"
           />
           <span class="flex-1">{playlist.title}</span>
-          <span class="text-xs text-muted">{playlist.privacy}</span>
+          <span class="text-xs text-muted">
+            {playlist.privacy}{#if playlist.numberOfItems !== null} · {playlist.numberOfItems} tracks{/if}
+          </span>
         </label>
       {:else}
         <p class="text-sm text-muted">

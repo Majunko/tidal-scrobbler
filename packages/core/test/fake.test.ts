@@ -86,6 +86,8 @@ describe('createFakeTidalClient', () => {
     const playlists = await buildClient().getUserPlaylists();
     expect(playlists).toHaveLength(1);
     expect(playlists[0]?.id).toBe('demo-playlist');
+    expect(playlists[0]?.numberOfItems).toBe(3);
+    expect(playlists[0]?.lastModifiedAt).toEqual(expect.any(String));
   });
 });
 

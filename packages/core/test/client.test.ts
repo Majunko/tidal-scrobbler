@@ -177,6 +177,52 @@ describe('createTidalClient: batching', () => {
   });
 });
 
+describe('createTidalClient: playlists', () => {
+  it('maps the metadata used for sorting', async () => {
+    const { fetchImpl } = createFetch([
+      jsonResponse({
+        data: [
+          {
+            id: 'p1',
+            attributes: {
+              name: 'Techno 2026',
+              accessType: 'PRIVATE',
+              playlistType: 'USER',
+              lastModifiedAt: '2026-11-01T10:00:00.000Z',
+              numberOfItems: 42,
+            },
+          },
+          { id: 'p2', attributes: { name: 'No metadata' } },
+        ],
+        links: { next: null },
+      }),
+    ]);
+    const { store } = createStore(tokens);
+    const client = buildClient(fetchImpl, store);
+
+    const playlists = await client.getUserPlaylists();
+
+    expect(playlists).toEqual([
+      {
+        id: 'p1',
+        title: 'Techno 2026',
+        privacy: 'PRIVATE',
+        type: 'USER',
+        lastModifiedAt: '2026-11-01T10:00:00.000Z',
+        numberOfItems: 42,
+      },
+      {
+        id: 'p2',
+        title: 'No metadata',
+        privacy: 'unknown',
+        type: '',
+        lastModifiedAt: null,
+        numberOfItems: null,
+      },
+    ]);
+  });
+});
+
 describe('createTidalClient: pagination', () => {
   it('follows links.next for playlist items', async () => {
     const { fetchImpl, calls } = createFetch([

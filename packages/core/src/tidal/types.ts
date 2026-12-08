@@ -4,6 +4,10 @@ export interface PlaylistSummary {
   title: string;
   privacy: string;
   type: string;
+  /** ISO 8601, or null when Tidal does not return it. */
+  lastModifiedAt: string | null;
+  /** Track count, or null when Tidal does not return it. */
+  numberOfItems: number | null;
 }
 
 /**

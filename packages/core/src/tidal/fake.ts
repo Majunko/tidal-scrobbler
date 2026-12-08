@@ -92,7 +92,16 @@ export const createFakeTidalClient = (options: FakeTidalOptions = {}): TidalPort
   return {
     getUserPlaylists: async (): Promise<PlaylistSummary[]> => {
       await tick();
-      return [{ id: playlistId, title: playlistTitle, privacy: 'PRIVATE', type: 'USER' }];
+      return [
+        {
+          id: playlistId,
+          title: playlistTitle,
+          privacy: 'PRIVATE',
+          type: 'USER',
+          lastModifiedAt: new Date().toISOString(),
+          numberOfItems: positions.length,
+        },
+      ];
     },
 
     getPlaylistItems,
