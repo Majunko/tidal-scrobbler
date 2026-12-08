@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { filterByTitle } from '../../../lib/search';
+
   interface Playlist {
     id: string;
     title: string;
@@ -11,6 +13,10 @@
   }
 
   let { data, form }: Props = $props();
+
+  let query = $state('');
+  const visible = $derived(filterByTitle(data.playlists, query));
+  const searching = $derived(query.trim().length > 0);
 </script>
 
 <svelte:head>
@@ -27,9 +33,27 @@
     {data.error}
   </p>
 {:else}
-  <form method="POST" class="mt-8 space-y-4">
+  <div class="mt-6">
+    <label class="block">
+      <span class="sr-only">Search playlists</span>
+      <input
+        type="search"
+        bind:value={query}
+        placeholder="Search playlists…"
+        autocomplete="off"
+        class="w-full rounded-lg border border-line bg-panel px-3 py-2 text-slate-100 outline-none focus:border-accent"
+      />
+    </label>
+    {#if searching}
+      <p class="mt-2 text-xs text-muted" aria-live="polite">
+        {visible.length} of {data.playlists.length} playlist(s)
+      </p>
+    {/if}
+  </div>
+
+  <form method="POST" class="mt-6 space-y-4">
     <fieldset class="space-y-2">
-      {#each data.playlists as playlist}
+      {#each visible as playlist (playlist.id)}
         <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-panel px-4 py-3">
           <input
             type="radio"
@@ -42,7 +66,11 @@
           <span class="text-xs text-muted">{playlist.privacy}</span>
         </label>
       {:else}
-        <p class="text-sm text-muted">No playlists found in this account.</p>
+        <p class="text-sm text-muted">
+          {searching
+            ? 'No playlist matches that search.'
+            : 'No playlists found in this account.'}
+        </p>
       {/each}
     </fieldset>
 
