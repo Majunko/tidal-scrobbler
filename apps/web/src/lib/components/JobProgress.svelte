@@ -67,6 +67,31 @@
           cleanupResult.duplicates > 0),
     ),
   );
+
+  type TrackFilter = 'all' | 'listened' | 'duplicate' | 'both';
+  let trackFilter = $state<TrackFilter>('all');
+
+  const tracks = $derived(cleanupResult?.tracks ?? []);
+  const counts = $derived({
+    all: tracks.length,
+    listened: tracks.filter((track) => track.listened).length,
+    duplicate: tracks.filter((track) => track.duplicate).length,
+    both: tracks.filter((track) => track.listened && track.duplicate).length,
+  });
+  const filters = $derived([
+    { value: 'all' as const, label: 'All', count: counts.all },
+    { value: 'listened' as const, label: 'Listened', count: counts.listened },
+    { value: 'duplicate' as const, label: 'Duplicates', count: counts.duplicate },
+    { value: 'both' as const, label: 'Both', count: counts.both },
+  ]);
+  const visibleTracks = $derived(
+    tracks.filter((track) => {
+      if (trackFilter === 'listened') return track.listened;
+      if (trackFilter === 'duplicate') return track.duplicate;
+      if (trackFilter === 'both') return track.listened && track.duplicate;
+      return true;
+    }),
+  );
 </script>
 
 {#if job}
@@ -104,6 +129,66 @@
         <div><dt class="text-muted">Removed</dt><dd class="tabular-nums">{cleanupResult.removed}</dd></div>
         <div><dt class="text-muted">Still on playlist</dt><dd class="tabular-nums">{cleanupResult.survivors}</dd></div>
       </dl>
+    {/if}
+
+    {#if cleanupResult && cleanupResult.tracks.length > 0}
+      <details class="mt-5 rounded-xl border border-line bg-ink/20 p-4">
+        <summary class="cursor-pointer text-sm text-slate-300">
+          Show {cleanupResult.tracks.length} removed track(s)
+        </summary>
+
+        <div class="mt-4 flex flex-wrap gap-2">
+          {#each filters as option (option.value)}
+            <button
+              type="button"
+              onclick={() => (trackFilter = option.value)}
+              aria-pressed={trackFilter === option.value}
+              class="rounded-full border px-3 py-1 text-xs transition {trackFilter === option.value
+                ? 'border-accent/60 bg-accent/10 text-accent'
+                : 'border-line text-muted hover:text-slate-200'}"
+            >
+              {option.label}
+              <span class="tabular-nums">{option.count}</span>
+            </button>
+          {/each}
+        </div>
+
+        <ul class="scroll-thin mt-3 max-h-64 space-y-1 overflow-y-auto pr-1">
+          {#each visibleTracks as track (`${track.name}|${track.artist}`)}
+            <li class="flex items-center justify-between gap-3 rounded px-2 py-1 text-sm">
+              <span class="min-w-0 flex-1 truncate">
+                {track.name}
+                <span class="text-muted">— {track.artist}</span>
+              </span>
+              <span class="flex shrink-0 items-center gap-1">
+                {#if track.listened}
+                  <span
+                    class="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] text-accent"
+                  >
+                    Listened
+                  </span>
+                {/if}
+                {#if track.duplicate}
+                  <span
+                    class="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-300"
+                  >
+                    Duplicate
+                  </span>
+                {/if}
+                {#if track.removedCount > 1}
+                  <span class="text-xs tabular-nums text-muted">×{track.removedCount}</span>
+                {/if}
+              </span>
+            </li>
+          {:else}
+            <li class="px-2 py-1 text-sm text-muted">No tracks in this group.</li>
+          {/each}
+        </ul>
+
+        {#if cleanupResult.tracksTruncated}
+          <p class="mt-2 text-xs text-muted">Showing the first 500 removed tracks.</p>
+        {/if}
+      </details>
     {/if}
 
     {#if importResult}

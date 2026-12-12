@@ -4,6 +4,8 @@ import {
   classifyLines,
   importHistory,
   joinArtists,
+  normalizeArtist,
+  normalizeTitleKey,
   planCleanup,
   sortArtistString,
   type HistorySourceConfig,
@@ -12,6 +14,7 @@ import {
   type Storage,
   type TidalPort,
 } from '@tidal/core';
+import type { CleanupTrackDetail } from '../job-types';
 
 export type JobKind = 'cleanup' | 'import';
 export type JobStatus = 'running' | 'done' | 'error';
@@ -216,6 +219,37 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
     set({ phase: 'matching', message: 'Matching against your history…' });
     const plan = planCleanup(playlist, library);
 
+    // Group removed positions by track so the UI can show one row per song,
+    // with the flags the user asked for: listened, duplicate, or both.
+    const listenedSet = new Set(plan.listened);
+    const duplicateSet = new Set(plan.duplicates);
+    const grouped = new Map<string, CleanupTrackDetail>();
+    for (const song of plan.toRemove) {
+      const key = `${normalizeTitleKey(song.name)}|${normalizeArtist(song.artist)}`;
+      const listened = listenedSet.has(song);
+      const duplicate = duplicateSet.has(song);
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.listened = existing.listened || listened;
+        existing.duplicate = existing.duplicate || duplicate;
+        existing.removedCount += 1;
+      } else {
+        grouped.set(key, {
+          name: song.name,
+          artist: song.artist,
+          listened,
+          duplicate,
+          removedCount: 1,
+        });
+      }
+    }
+    const allTracks = [...grouped.values()].sort(
+      (a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
+        a.artist.localeCompare(b.artist, undefined, { sensitivity: 'base' }),
+    );
+    const tracks = allTracks.slice(0, 500);
+
     set({
       phase: 'removing',
       done: 0,
@@ -240,6 +274,8 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
       duplicates: plan.duplicates.length,
       removed,
       survivors: plan.survivors.length,
+      tracks,
+      tracksTruncated: allTracks.length > tracks.length,
     };
   });
 

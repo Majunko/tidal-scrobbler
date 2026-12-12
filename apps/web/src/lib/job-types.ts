@@ -1,6 +1,15 @@
 export type JobStatus = 'running' | 'done' | 'error';
 export type JobKind = 'cleanup' | 'import';
 
+export interface CleanupTrackDetail {
+  name: string;
+  artist: string;
+  listened: boolean;
+  duplicate: boolean;
+  /** How many playlist positions were removed for this track. */
+  removedCount: number;
+}
+
 export interface CleanupJobResult {
   fetched: number;
   inserted: number;
@@ -8,6 +17,10 @@ export interface CleanupJobResult {
   duplicates: number;
   removed: number;
   survivors: number;
+  /** Removed tracks, grouped by name+artist, for the details panel. */
+  tracks: CleanupTrackDetail[];
+  /** True when the list was capped for transport size. */
+  tracksTruncated: boolean;
 }
 
 export interface ImportJobResult {

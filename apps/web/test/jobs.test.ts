@@ -73,6 +73,13 @@ describe('cleanup job', () => {
       removed: 90,
       survivors: 30,
     });
+
+    const result = final.result as import('../src/lib/job-types').CleanupJobResult;
+    expect(result.tracksTruncated).toBe(false);
+    expect(result.tracks.length).toBe(88);
+    expect(result.tracks.every((track) => track.listened)).toBe(true);
+    expect(result.tracks.filter((track) => track.duplicate)).toHaveLength(2);
+    expect(result.tracks.reduce((sum, track) => sum + track.removedCount, 0)).toBe(90);
     expect(getActiveJobSnapshot()).toBeNull();
   });
 
