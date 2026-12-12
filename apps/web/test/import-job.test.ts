@@ -17,8 +17,8 @@ import {
 const candidate = (overrides: Partial<CandidateTrack> = {}): CandidateTrack => ({
   id: '1',
   title: 'Säurebad',
-  version: 'Deat Marotta Remix',
-  fullTitle: 'Säurebad (Deat Marotta Remix)',
+  version: '',
+  fullTitle: 'Säurebad',
   artists: ['Deat Marotta'],
   ...overrides,
 });
@@ -117,6 +117,7 @@ describe('import list job', () => {
     expect(final.result).toEqual({
       total: 3,
       imported: 1,
+      duplicates: 0,
       review: 1,
       notfound: 1,
       added: 1,
@@ -147,6 +148,33 @@ describe('import list job', () => {
 
     expect(final.result).toMatchObject({ imported: 1, added: 0, alreadyPresent: 1 });
     expect(added).toEqual([]);
+  });
+
+  it('counts two lines that resolve to the same Tidal id as one import', async () => {
+    const added: string[] = [];
+    const tidal = stubTidal({
+      onAdd: (ids) => added.push(...ids),
+      search: (query) => (query.toLowerCase().includes('säurebad') ? [candidate()] : []),
+    });
+
+    const job = startImportList({
+      storage,
+      tidal,
+      playlistId: 'demo-playlist',
+      lines: [lines[0]!, lines[0]!],
+    });
+    const final = await waitFor(job.id);
+
+    expect(final.result).toEqual({
+      total: 2,
+      imported: 1,
+      duplicates: 1,
+      review: 0,
+      notfound: 0,
+      added: 1,
+      alreadyPresent: 0,
+    });
+    expect(added).toEqual(['1']);
   });
 
   it('reports progress while searching', async () => {

@@ -195,6 +195,9 @@
       <dl class="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
         <div><dt class="text-muted">Lines</dt><dd class="tabular-nums">{importResult.total}</dd></div>
         <div><dt class="text-muted">Imported</dt><dd class="tabular-nums">{importResult.imported}</dd></div>
+        {#if importResult.duplicates > 0}
+          <div><dt class="text-muted">Duplicate ids</dt><dd class="tabular-nums">{importResult.duplicates}</dd></div>
+        {/if}
         <div><dt class="text-muted">Needs review</dt><dd class="tabular-nums">{importResult.review}</dd></div>
         <div><dt class="text-muted">Not found</dt><dd class="tabular-nums">{importResult.notfound}</dd></div>
         <div><dt class="text-muted">Added</dt><dd class="tabular-nums">{importResult.added}</dd></div>

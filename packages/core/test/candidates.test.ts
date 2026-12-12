@@ -14,14 +14,22 @@ import {
 } from '../src/matching/index.js';
 import type { CandidateTrack } from '../src/matching/index.js';
 
+/** A plain, versionless edition unless the test overrides it. */
 const candidate = (overrides: Partial<CandidateTrack> = {}): CandidateTrack => ({
   id: '1',
   title: 'Säurebad',
-  version: 'Deat Marotta Remix',
-  fullTitle: 'Säurebad (Deat Marotta Remix)',
+  version: '',
+  fullTitle: 'Säurebad',
   artists: ['Deat Marotta'],
   ...overrides,
 });
+
+const versioned = (overrides: Partial<CandidateTrack> = {}): CandidateTrack =>
+  candidate({
+    version: 'Deat Marotta Remix',
+    fullTitle: 'Säurebad (Deat Marotta Remix)',
+    ...overrides,
+  });
 
 describe('cleanQuery', () => {
   it('keeps inner content but removes brackets', () => {
@@ -76,32 +84,38 @@ describe('stripTrailingVersion', () => {
 
 describe('sameStrictTitle', () => {
   it('matches identical titles', () => {
-    expect(sameStrictTitle('Säurebad (Deat Marotta Remix)', candidate())).toBe(true);
-  });
-
-  it('matches a bare version against a parenthesized one', () => {
-    expect(sameStrictTitle('Säurebad Deat Marotta Remix', candidate())).toBe(true);
-  });
-
-  it('matches a base title when the candidate version is known', () => {
+    expect(sameStrictTitle('Säurebad (Deat Marotta Remix)', versioned())).toBe(true);
     expect(sameStrictTitle('Säurebad', candidate())).toBe(true);
   });
 
-  it('treats different mix markers as the same title (mix markers are noise)', () => {
-    const extended = candidate({
-      version: 'Extended Mix',
-      fullTitle: 'Säurebad (Extended Mix)',
-    });
-    expect(sameStrictTitle('Säurebad (Original Mix)', extended)).toBe(true);
+  it('matches a bare version against a parenthesized one', () => {
+    expect(sameStrictTitle('Säurebad Deat Marotta Remix', versioned())).toBe(true);
+  });
+
+  it('does not match a versionless name against a versioned edition', () => {
+    expect(sameStrictTitle('Säurebad', versioned())).toBe(false);
+  });
+
+  it('does not treat different editions as the same title', () => {
+    const extended = versioned({ version: 'Extended Mix', fullTitle: 'Säurebad (Extended Mix)' });
+    expect(sameStrictTitle('Säurebad (Original Mix)', extended)).toBe(false);
   });
 
   it('rejects a different non-mix version', () => {
-    const live = candidate({
-      title: 'Säurebad',
-      version: 'Live in Berlin',
-      fullTitle: 'Säurebad (Live in Berlin)',
-    });
+    const live = versioned({ version: 'Live in Berlin', fullTitle: 'Säurebad (Live in Berlin)' });
     expect(sameStrictTitle('Säurebad (Original Mix)', live)).toBe(false);
+  });
+
+  it('matches a version appended both parenthesized and bare', () => {
+    const full = candidate({
+      title: 'Full Method Jacket',
+      version: 'Chris Liebing Repaint',
+      fullTitle: 'Full Method Jacket (Chris Liebing Repaint)',
+      artists: ['Chris Liebing'],
+    });
+    expect(
+      sameStrictTitle('Full Method Jacket (Chris Liebing Repaint) Chris Liebing Repaint', full),
+    ).toBe(true);
   });
 });
 
@@ -109,9 +123,7 @@ describe('titleMatch', () => {
   it('falls back to fuzzy matching for a near-identical title', () => {
     const near = candidate({
       title: 'Säurebad Deat Marotta Remixx',
-      version: '',
       fullTitle: 'Säurebad Deat Marotta Remixx',
-      artists: ['Deat Marotta'],
     });
     expect(titleMatch('Säurebad Deat Marotta Remix', near)).toBe(true);
   });
@@ -119,27 +131,36 @@ describe('titleMatch', () => {
   it('is stricter than the playlist matcher: a single dropped letter is rejected', () => {
     const long = candidate({
       title: 'Innerbloom Extended Mix',
-      version: '',
       fullTitle: 'Innerbloom Extended Mix',
       artists: ['RUFUS DU SOL'],
     });
     expect(titleMatch('Innerbloom Extende Mix', long)).toBe(false);
   });
 
+  it('does not fuzzy-match across versions', () => {
+    const base = candidate({ title: 'Rings Of Light', fullTitle: 'Rings Of Light' });
+    expect(titleMatch('Rings Of Light - Extended', base)).toBe(false);
+  });
+
   it('does not match unrelated titles', () => {
-    const other = candidate({ title: 'Grey', version: '', fullTitle: 'Grey' });
+    const other = candidate({ title: 'Grey', fullTitle: 'Grey' });
     expect(titleMatch('Oblivion', other)).toBe(false);
   });
 });
 
 describe('dedupeMatches', () => {
-  it('collapses ids for the same title and artists, even across mix markers', () => {
+  it('collapses ids for the same edition', () => {
+    const matches = [candidate({ id: '1' }), candidate({ id: '2' })];
+    expect(dedupeMatches(matches).map((match) => match.id)).toEqual(['1']);
+  });
+
+  it('keeps different editions separate', () => {
     const matches = [
       candidate({ id: '1' }),
       candidate({ id: '2' }),
-      candidate({ id: '3', fullTitle: 'Säurebad (Extended Mix)', version: 'Extended Mix' }),
+      versioned({ id: '3', version: 'Extended Mix', fullTitle: 'Säurebad (Extended Mix)' }),
     ];
-    expect(dedupeMatches(matches).map((match) => match.id)).toEqual(['1']);
+    expect(dedupeMatches(matches).map((match) => match.id)).toEqual(['1', '3']);
   });
 
   it('ignores artist order in the key', () => {
@@ -183,5 +204,90 @@ describe('scoreCandidates + classifyCandidate', () => {
   it('reports not found when nothing matches', () => {
     const scored = scoreCandidates([candidate()], 'Oblivion', 'Someone Else');
     expect(classifyCandidate(scored)).toEqual({ type: 'notfound' });
+  });
+});
+
+describe('versioned editions (Rings Of Light)', () => {
+  const artists = ['Sven Väth', 'Roman Flügel'];
+  const editions: CandidateTrack[] = [
+    { id: '566295996', title: 'Rings Of Light', version: '', fullTitle: 'Rings Of Light', artists },
+    {
+      id: '566295997',
+      title: 'Rings Of Light',
+      version: 'Knarz Mix',
+      fullTitle: 'Rings Of Light (Knarz Mix)',
+      artists,
+    },
+    {
+      id: '566295998',
+      title: 'Rings Of Light - Extended',
+      version: '',
+      fullTitle: 'Rings Of Light - Extended',
+      artists,
+    },
+    {
+      id: '566295999',
+      title: 'Rings Of Light - Extended',
+      version: 'Knarz Mix',
+      fullTitle: 'Rings Of Light - Extended (Knarz Mix)',
+      artists,
+    },
+  ];
+
+  const classify = (
+    name: string,
+    candidates: CandidateTrack[] = editions,
+    artist = 'Sven Vath, Roman Flügel',
+  ) => classifyCandidate(scoreCandidates(candidates, name, artist));
+
+  it('imports the extended Knarz Mix when the source appends the version bare', () => {
+    expect(classify('Rings Of Light - Extended Knarz Mix')).toEqual({
+      type: 'import',
+      id: '566295999',
+    });
+  });
+
+  it('imports the extended edition when the source has no mix suffix', () => {
+    expect(classify('Rings Of Light - Extended')).toEqual({ type: 'import', id: '566295998' });
+  });
+
+  it('keeps every edition as a different match key', () => {
+    expect(new Set(editions.map(candidateMatchKey)).size).toBe(4);
+  });
+
+  it('only the exact edition passes strict matching', () => {
+    const name = 'Rings Of Light - Extended Knarz Mix';
+    expect(editions.map((edition) => sameStrictTitle(name, edition))).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it('does not import the base edition when the requested version exists separately', () => {
+    const result = classify('Rings Of Light - Extended Knarz Mix', [editions[0] as CandidateTrack]);
+    expect(result.type).not.toBe('import');
+  });
+
+  it('treats two ids for the same edition as one import', () => {
+    const duplicates = [
+      candidate({
+        id: '20',
+        version: 'Extended Mix',
+        fullTitle: 'Foo (Extended Mix)',
+        artists: ['Bar'],
+      }),
+      candidate({
+        id: '21',
+        title: 'Foo (Extended Mix)',
+        fullTitle: 'Foo (Extended Mix)',
+        artists: ['Bar'],
+      }),
+    ];
+    expect(classify('Foo (Extended Mix)', duplicates, 'Bar')).toEqual({
+      type: 'import',
+      id: '20',
+    });
   });
 });

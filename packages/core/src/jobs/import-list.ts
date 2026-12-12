@@ -37,6 +37,20 @@ export interface ClassifyLinesResult {
   failedSearches: number;
 }
 
+/**
+ * Different source lines can resolve to the same Tidal id. The playlist API
+ * dedupes ids, so reports must reflect that too.
+ */
+export const uniqueImports = <T extends { id: string }>(imported: T[]): T[] => {
+  const seen = new Set<string>();
+  return imported.filter((entry) => {
+    const key = String(entry.id);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 /** Runs `fn` over items with bounded concurrency, preserving input order. */
 export const mapLimit = async <T, R>(
   items: T[],

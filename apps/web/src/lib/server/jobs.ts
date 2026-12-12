@@ -318,9 +318,11 @@ export const startImportList = (options: StartImportOptions): JobSnapshot =>
       })),
     );
 
-    const imported = items.filter((item) => item.status === 'imported' && item.tidalId);
+    const importedLines = items.filter((item) => item.status === 'imported' && item.tidalId);
+    const importedIds = [...new Set(importedLines.map((item) => String(item.tidalId)))];
+    const duplicates = importedLines.length - importedIds.length;
     const existing = await tidal.getPlaylistTrackIds(playlistId);
-    const toAdd = imported.filter((item) => !existing.has(String(item.tidalId)));
+    const toAdd = importedIds.filter((id) => !existing.has(id));
 
     let added = 0;
     if (toAdd.length) {
@@ -330,20 +332,16 @@ export const startImportList = (options: StartImportOptions): JobSnapshot =>
         done: 0,
         total: toAdd.length,
       });
-      added = (
-        await tidal.addToPlaylist(
-          playlistId,
-          toAdd.map((item) => item.tidalId as string),
-        )
-      ).added;
+      added = (await tidal.addToPlaylist(playlistId, toAdd)).added;
     }
 
     return {
       total: items.length,
-      imported: imported.length,
+      imported: importedIds.length,
+      duplicates,
       review: items.filter((item) => item.status === 'review').length,
       notfound: items.filter((item) => item.status === 'notfound').length,
       added,
-      alreadyPresent: imported.length - toAdd.length,
+      alreadyPresent: importedIds.length - toAdd.length,
     };
   });

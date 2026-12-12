@@ -80,7 +80,11 @@ const step = Math.max(1, Math.floor(history.length / candidateTarget));
 const candidates = [];
 for (let index = 0; index < history.length && candidates.length < candidateTarget; index += step) {
   const track = history[index];
-  candidates.push({ name: track.name, artist: track.artist, line: `${track.name} - ${track.artist}` });
+  candidates.push({
+    name: track.name,
+    artist: track.artist,
+    line: `${track.name} - ${track.artist}`,
+  });
 }
 console.log(`History  : ${history.length} tracks, testing ${candidates.length} candidates`);
 

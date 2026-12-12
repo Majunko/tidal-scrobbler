@@ -53,6 +53,7 @@ export {
   classifyLines,
   findCandidates,
   mapLimit,
+  uniqueImports,
   type ClassifiedLine,
   type ClassifyLinesOptions,
   type ClassifyLinesResult,

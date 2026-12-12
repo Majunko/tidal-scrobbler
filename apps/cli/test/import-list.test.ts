@@ -8,8 +8,8 @@ import { runImportList } from '../src/jobs/import-list.js';
 const candidate = (overrides: Partial<CandidateTrack> = {}): CandidateTrack => ({
   id: '1',
   title: 'Säurebad',
-  version: 'Deat Marotta Remix',
-  fullTitle: 'Säurebad (Deat Marotta Remix)',
+  version: '',
+  fullTitle: 'Säurebad',
   artists: ['Deat Marotta'],
   ...overrides,
 });

@@ -98,26 +98,37 @@ export const stripTrailingVersion = (titleKey: string, versionText: string): str
   return current !== titleKey ? current : null;
 };
 
-/** Strict title comparison using every signal we trust. */
+/** True when a normalized title carries a mix/version marker that stripMixMarkers would remove. */
+const hasVersionMarker = (titleKey: string): boolean => stripMixMarkers(titleKey) !== titleKey;
+
+/**
+ * Strict title comparison. Exact full titles win, including versions stored in
+ * the Tidal title. A versioned Tidal edition only matches a source name that
+ * carries that same version, and a versionless edition never absorbs a request
+ * for a specific mix; otherwise every edition collapses onto the first result.
+ */
 export const sameStrictTitle = (sourceName: string, candidate: CandidateTrack): boolean => {
   const a = normalizeTitle(sourceName);
   const b = normalizeTitle(candidate.fullTitle);
   if (!a || !b) return false;
   if (a === b) return true;
 
-  const aStripped = stripMixMarkers(a);
-  const bStripped = stripMixMarkers(b);
-  if (aStripped && bStripped && aStripped === bStripped) return true;
-
   const baseTitle = candidate.title ? normalizeTitle(candidate.title) : null;
   const versionText = candidateVersionText(candidate);
 
-  const aVersion = versionText ? stripTrailingVersion(a, versionText) : null;
-  if (aVersion && baseTitle && aVersion === baseTitle) return true;
-  const bVersion = versionText ? stripTrailingVersion(b, versionText) : null;
-  if (aVersion && bVersion && aVersion === bVersion) return true;
+  // "Säurebad Deat Marotta Remix" vs title "Säurebad" + version "Deat Marotta
+  // Remix"; also "Rings Of Light - Extended Knarz Mix" vs title "Rings Of Light
+  // - Extended" + version "Knarz Mix".
+  if (versionText) {
+    const aVersion = stripTrailingVersion(a, versionText);
+    return Boolean(aVersion && baseTitle && aVersion === baseTitle);
+  }
 
-  return false;
+  if (hasVersionMarker(a)) return false;
+
+  const aStripped = stripMixMarkers(a);
+  const bStripped = stripMixMarkers(b);
+  return Boolean(aStripped && bStripped && aStripped === bStripped);
 };
 
 /** Strict match first, then a very strict fuzzy fallback for short titles. */
@@ -127,18 +138,30 @@ export const titleMatch = (sourceName: string, candidate: CandidateTrack): boole
   const a = normalizeTitle(sourceName);
   const b = normalizeTitle(candidate.fullTitle);
   if (!a || !b) return false;
+
+  // Fuzzy is for spelling/punctuation drift within one edition, not for
+  // bridging different versions; strict matching already rejected those.
+  if (hasVersionMarker(a) || hasVersionMarker(b) || candidateVersionText(candidate)) {
+    return false;
+  }
+
   if (a.length > 60 || b.length > 60) return false;
 
-  const aStripped = stripMixMarkers(a);
-  const bStripped = stripMixMarkers(b);
-  const fuse = new Fuse([bStripped || b], { includeScore: true, threshold: 0.05 });
-  const [result] = fuse.search(aStripped || a);
+  const fuse = new Fuse([b], { includeScore: true, threshold: 0.05 });
+  const [result] = fuse.search(a);
   return Boolean(result && result.score !== undefined && result.score <= 0.05);
 };
 
-/** Key that ignores artist order/casing and mix markers, for deduping matches. */
+/**
+ * Key that ignores artist order/casing and bracket formatting, but keeps the
+ * version text: "Foo" and "Foo (Extended Mix)" are different editions, not two
+ * ids for one track. Duplicate releases of the same edition still collapse.
+ */
 export const candidateMatchKey = (candidate: CandidateTrack): string => {
-  const title = stripMixMarkers(normalizeTitle(candidate.fullTitle));
+  const title = normalizeTitle(candidate.fullTitle)
+    .replace(/\[|\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const artists = [...normalizeArtistSet(candidate.artists)].sort().join(',');
   return `${title}|${artists}`;
 };

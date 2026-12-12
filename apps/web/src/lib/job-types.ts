@@ -26,6 +26,8 @@ export interface CleanupJobResult {
 export interface ImportJobResult {
   total: number;
   imported: number;
+  /** Lines that resolved to an id already imported by another line. */
+  duplicates: number;
   review: number;
   notfound: number;
   added: number;

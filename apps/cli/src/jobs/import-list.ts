@@ -1,6 +1,12 @@
 import fs from 'node:fs';
 import { join } from 'node:path';
-import { classifyLines, parseTrackLine, type ScoredCandidate, type TidalPort } from '@tidal/core';
+import {
+  classifyLines,
+  parseTrackLine,
+  uniqueImports,
+  type ScoredCandidate,
+  type TidalPort,
+} from '@tidal/core';
 
 const IMPORTED_FILE = 'tidal_imported.txt';
 const REVIEW_FILE = 'tidal_needs_review.txt';
@@ -88,9 +94,11 @@ export const runImportList = async ({
     onProgress: (done, total) => onProgress(done, total),
   });
 
-  const imported = items
+  const importedLines = items
     .filter((item) => item.status === 'imported' && item.tidalId)
     .map((item) => ({ line: item.line, id: item.tidalId as string }));
+  const imported = uniqueImports(importedLines);
+  const duplicateImports = importedLines.length - imported.length;
   const review = items
     .filter((item) => item.status === 'review')
     .map((item) => ({ line: item.line, candidates: item.candidates }));
@@ -112,6 +120,7 @@ export const runImportList = async ({
   onLog('--- Stats ---');
   onLog(`Total:        ${lines.length}`);
   onLog(`Imported:     ${imported.length}`);
+  onLog(`Duplicates:   ${duplicateImports}`);
   onLog(`Needs review: ${review.length}`);
   onLog(`Not found:    ${notFound.length}`);
   onLog(`Requests:     ${tidal.getRequestCount()}`);
