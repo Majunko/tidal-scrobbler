@@ -13,7 +13,9 @@
   <header class="border-b border-line">
     <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
       <div class="flex items-center gap-3">
-        <a href="/" class="font-semibold tracking-tight">tidal-scrobbler</a>
+        <a href="/" class="font-semibold tracking-tight transition hover:text-accent">
+          tidal-scrobbler
+        </a>
         {#if data.mode === 'demo'}
           <span class="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs text-accent">
             demo
