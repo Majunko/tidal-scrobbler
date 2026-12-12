@@ -39,7 +39,7 @@
     <span>{data.playlistName}</span>
     {#if data.mode === 'live'}
       <a
-        href="/setup/playlist?change=1"
+        href="/settings/playlist?change=1"
         class="rounded-lg border border-line px-3 py-1 text-xs transition hover:text-slate-200"
       >
         Change playlist

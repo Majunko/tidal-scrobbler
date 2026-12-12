@@ -19,7 +19,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   const path = event.url.pathname;
 
   // Demo instances must never touch the data volume through the setup flow.
-  if (config.demoMode && (path === '/callback' || path.startsWith('/setup'))) {
+  if (
+    config.demoMode &&
+    (path === '/callback' || path.startsWith('/setup') || path.startsWith('/settings'))
+  ) {
     throw redirect(303, '/');
   }
 
