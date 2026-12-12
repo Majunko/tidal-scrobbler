@@ -44,3 +44,17 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* Indeterminate bar shown while SvelteKit navigates. */
+@keyframes nav-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+
+.nav-progress {
+  animation: nav-progress 1s ease-in-out infinite;
+}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { enhance } from '$app/forms';
+
   interface Candidate {
     id: string;
     fullTitle: string;
@@ -18,6 +20,20 @@
   }
 
   let { data }: Props = $props();
+
+  // `${itemId}:${action}` while a submission is in flight.
+  let busy = $state<string | null>(null);
+
+  const submitFor =
+    (itemId: number) =>
+    (input: { submitter?: HTMLElement | null }) => {
+      const action = input.submitter?.hasAttribute('formaction') ? 'dismiss' : 'pick';
+      busy = `${itemId}:${action}`;
+      return async ({ update }: { update: () => Promise<void> }) => {
+        await update();
+        busy = null;
+      };
+    };
 </script>
 
 <svelte:head>
@@ -41,7 +57,12 @@
       <li class="rounded-xl border border-line bg-panel p-5">
         <p class="font-medium">{item.line}</p>
 
-        <form method="POST" action="?/pick" class="mt-4 space-y-2">
+        <form
+          method="POST"
+          action="?/pick"
+          class="mt-4 space-y-2"
+          use:enhance={submitFor(item.id)}
+        >
           <input type="hidden" name="itemId" value={item.id} />
 
           {#each item.candidates as candidate, index}
@@ -74,16 +95,18 @@
           <div class="flex gap-3 pt-2">
             <button
               type="submit"
-              class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90"
+              disabled={busy !== null}
+              class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Use selected
+              {busy === `${item.id}:pick` ? 'Adding…' : 'Use selected'}
             </button>
             <button
               type="submit"
               formaction="?/dismiss"
-              class="rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200"
+              disabled={busy !== null}
+              class="rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Dismiss
+              {busy === `${item.id}:dismiss` ? 'Dismissing…' : 'Dismiss'}
             </button>
           </div>
         </form>

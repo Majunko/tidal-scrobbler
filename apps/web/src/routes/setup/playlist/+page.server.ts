@@ -18,21 +18,14 @@ export const load: PageServerLoad = async ({ url }) => {
   const state = await loadOnboardingState(ctx);
   const change = url.searchParams.has('change');
 
-  try {
-    return {
-      playlists: await tidal.getUserPlaylists(),
-      selected: state.playlistId,
-      error: null,
-      change,
-    };
-  } catch (error) {
-    return {
-      playlists: [],
-      selected: state.playlistId,
-      error: (error as Error).message,
-      change,
-    };
-  }
+  // Not awaited: the page renders immediately with a skeleton and SvelteKit
+  // streams the list when Tidal answers.
+  const playlists = tidal.getUserPlaylists().then(
+    (list) => ({ playlists: list, error: null }),
+    (error: unknown) => ({ playlists: [], error: (error as Error).message }),
+  );
+
+  return { selected: state.playlistId, change, playlists };
 };
 
 export const actions: Actions = {
