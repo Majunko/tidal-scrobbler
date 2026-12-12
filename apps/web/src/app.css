@@ -60,61 +60,44 @@
 }
 
 /*
- * Page transitions with the View Transitions API.
- * The page background sits on <html> so the gap between the two sliding
- * snapshots is the same colour instead of a white flash.
+ * Page transitions: classic cross-fade with the View Transitions API.
+ * The page background sits on <html> so a half-faded frame never shows white.
  */
 html {
   background: var(--color-ink);
   color-scheme: dark;
 }
 
-/* The UA also animates the group; that compounds with the slide and makes it
-   feel snappy. Only the snapshots should move. */
+/* The UA animates the group on top of the snapshots; keep only the fade. */
 ::view-transition-group(root) {
   animation: none;
 }
 
-@keyframes vt-out-left {
+@keyframes vt-fade-out {
   to {
-    transform: translateX(-2%) scale(0.996);
+    opacity: 0;
   }
 }
 
-@keyframes vt-in-right {
+@keyframes vt-fade-in {
   from {
-    transform: translateX(2%) scale(0.998);
+    opacity: 0;
   }
 }
 
-@keyframes vt-out-right {
-  to {
-    transform: translateX(2%) scale(0.996);
+::view-transition-old(root) {
+  animation: 200ms ease both vt-fade-out;
+}
+
+::view-transition-new(root) {
+  animation: 200ms ease both vt-fade-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
-}
-
-@keyframes vt-in-left {
-  from {
-    transform: translateX(-2%) scale(0.998);
-  }
-}
-
-/* Outgoing: leaves with an ease-in-out so it does not snap away.
-   Incoming: long deceleration (expo-out), so it settles instead of stopping. */
-:root[data-nav='forward']::view-transition-old(root) {
-  animation: 200ms cubic-bezier(0.4, 0, 0.6, 1) both vt-out-left;
-}
-
-:root[data-nav='forward']::view-transition-new(root) {
-  animation: 300ms cubic-bezier(0.16, 1, 0.3, 1) both vt-in-right;
-}
-
-:root[data-nav='back']::view-transition-old(root) {
-  animation: 200ms cubic-bezier(0.4, 0, 0.6, 1) both vt-out-right;
-}
-
-:root[data-nav='back']::view-transition-new(root) {
-  animation: 300ms cubic-bezier(0.16, 1, 0.3, 1) both vt-in-left;
 }
 
 @media (prefers-reduced-motion: reduce) {
