@@ -1,5 +1,6 @@
 <script lang="ts">
   import JobProgress from '../../lib/components/JobProgress.svelte';
+  import LocalTime from '../../lib/components/LocalTime.svelte';
   import StatCard from '../../lib/components/StatCard.svelte';
   import type { JobView } from '../../lib/job-types';
   import type { RemoteStats } from '../../lib/stats-types';
@@ -19,9 +20,6 @@
   let { data }: Props = $props();
 
   const running = $derived(data.job?.status === 'running');
-  const lastListen = $derived(
-    data.latest ? `${data.latest.date.slice(0, 16).replace('T', ' ')} UTC` : null,
-  );
 </script>
 
 <svelte:head>
@@ -73,9 +71,13 @@
 
 <p class="mt-3 text-xs text-muted">
   {data.history.toLocaleString('en-US')} tracks in history
-  {#if lastListen}· last listen {lastListen}{/if}
+  {#if data.latest}
+    · last listen <LocalTime iso={data.latest.date} />
+  {/if}
   {#await data.remote then remote}
-    {#if remote.updatedAt}· playlist stats updated {remote.updatedAt.slice(11, 16)} UTC{/if}
+    {#if remote.updatedAt}
+      · playlist stats updated <LocalTime iso={remote.updatedAt} format="time" />
+    {/if}
     {#if remote.throttled}· cached{/if}
   {/await}
 </p>
