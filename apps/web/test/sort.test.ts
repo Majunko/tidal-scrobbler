@@ -31,6 +31,15 @@ describe('sortPlaylists', () => {
     expect(sortPlaylists(playlists, 'tracks').map((item) => item.id)).toEqual(['2', '1', '4', '3']);
   });
 
+  it('sorts by number of tracks, fewest first, with nulls last', () => {
+    expect(sortPlaylists(playlists, 'tracks-asc').map((item) => item.id)).toEqual([
+      '4',
+      '1',
+      '2',
+      '3',
+    ]);
+  });
+
   it('breaks ties by name', () => {
     const tied = [
       { id: 'b', title: 'Beta', lastModifiedAt: '2026-01-01T00:00:00.000Z', numberOfItems: 5 },

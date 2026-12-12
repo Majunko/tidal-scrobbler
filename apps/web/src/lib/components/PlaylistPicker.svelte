@@ -76,6 +76,7 @@
         <option value="name">Name (A–Z)</option>
         {#if hasCounts}
           <option value="tracks">Most tracks</option>
+          <option value="tracks-asc">Fewest tracks</option>
         {/if}
       </select>
     </label>
