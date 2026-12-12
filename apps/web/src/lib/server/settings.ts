@@ -11,6 +11,7 @@ import {
 import { join } from 'node:path';
 import { loadWebConfig } from './config';
 import { getLiveStorage } from './database';
+import { tidalLimiter } from './limiter';
 
 export type HistorySource = 'lastfm' | 'listenbrainz';
 
@@ -236,6 +237,7 @@ export const createTidalClientFor = async (ctx: SettingsContext): Promise<TidalP
     clientSecret: credentials.clientSecret,
     countryCode,
     locale,
+    limiter: tidalLimiter,
     tokenStore: {
       get: () => readTidalTokens(ctx),
       save: (tokens) => saveTidalTokens(ctx, tokens),

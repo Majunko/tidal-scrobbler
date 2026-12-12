@@ -1,21 +1,17 @@
 <script lang="ts">
   import JobProgress from '../../lib/components/JobProgress.svelte';
+  import StatCard from '../../lib/components/StatCard.svelte';
   import type { JobView } from '../../lib/job-types';
-
-  interface Stats {
-    history: number;
-    playlist: number | null;
-    listened: number | null;
-    review: number | null;
-  }
+  import type { RemoteStats } from '../../lib/stats-types';
 
   interface Props {
     data: {
       mode: 'demo' | 'live';
       configured: boolean;
       playlistName: string | null;
-      stats: Stats;
+      history: number;
       latest: { name: string; artist: string; date: string } | null;
+      remote: Promise<RemoteStats>;
       job: JobView | null;
     };
   }
@@ -23,17 +19,9 @@
   let { data }: Props = $props();
 
   const running = $derived(data.job?.status === 'running');
-
-  const cards = $derived([
-    { label: 'Listening history', value: data.stats.history, suffix: 'tracks' },
-    {
-      label: 'Playlist',
-      value: data.stats.playlist,
-      suffix: data.playlistName ?? 'not connected',
-    },
-    { label: 'Already listened', value: data.stats.listened, suffix: 'on the playlist' },
-    { label: 'Needs review', value: data.stats.review, suffix: 'ambiguous matches' },
-  ]);
+  const lastListen = $derived(
+    data.latest ? `${data.latest.date.slice(0, 16).replace('T', ' ')} UTC` : null,
+  );
 </script>
 
 <svelte:head>
@@ -62,20 +50,38 @@
   </p>
 {/if}
 
-<div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  {#each cards as card}
-    <div class="rounded-xl border border-line bg-panel p-5">
-      <p class="text-sm text-muted">{card.label}</p>
-      <p class="mt-2 text-3xl font-semibold tabular-nums">
-        {card.value ?? '—'}
-      </p>
-      <p class="mt-1 text-xs text-muted">{card.suffix}</p>
-    </div>
-  {/each}
+<div class="mt-8 grid gap-4 sm:grid-cols-3">
+  {#await data.remote}
+    <StatCard label="Playlist" value={null} suffix={data.playlistName ?? 'not connected'} />
+    <StatCard label="Would remove" value={null} suffix="listened or duplicated" />
+    <StatCard label="Needs review" value={null} suffix="ambiguous imports" href="/review" />
+  {:then remote}
+    <StatCard
+      label="Playlist"
+      value={remote.playlist}
+      suffix={data.playlistName ?? 'not connected'}
+    />
+    <StatCard label="Would remove" value={remote.toRemove} suffix="listened or duplicated" />
+    <StatCard
+      label="Needs review"
+      value={remote.review}
+      suffix={remote.review > 0 ? 'click to review' : 'nothing to review'}
+      href="/review"
+    />
+  {/await}
 </div>
 
+<p class="mt-3 text-xs text-muted">
+  {data.history.toLocaleString('en-US')} tracks in history
+  {#if lastListen}· last listen {lastListen}{/if}
+  {#await data.remote then remote}
+    {#if remote.updatedAt}· playlist stats updated {remote.updatedAt.slice(11, 16)} UTC{/if}
+    {#if remote.throttled}· cached{/if}
+  {/await}
+</p>
+
 {#if data.configured}
-  <section class="mt-10 rounded-xl border border-line bg-panel p-6">
+  <section class="mt-8 rounded-xl border border-line bg-panel p-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-lg font-medium">Clean playlist</h2>
@@ -98,19 +104,6 @@
     <JobProgress initial={data.job} />
   </section>
 {/if}
-
-<section class="mt-6 rounded-xl border border-line bg-panel p-6">
-  <h2 class="text-lg font-medium">Last listen</h2>
-  {#if data.latest}
-    <p class="mt-2 text-slate-200">
-      <span class="font-medium">{data.latest.name}</span>
-      <span class="text-muted"> — {data.latest.artist}</span>
-    </p>
-    <p class="mt-1 text-xs text-muted">{new Date(data.latest.date).toLocaleString()}</p>
-  {:else}
-    <p class="mt-2 text-muted">No listening history yet.</p>
-  {/if}
-</section>
 
 {#if !data.configured}
   <section class="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 text-sm">

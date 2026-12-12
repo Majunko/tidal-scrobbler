@@ -15,6 +15,7 @@ import {
   type TidalPort,
 } from '@tidal/core';
 import type { CleanupTrackDetail } from '../job-types';
+import { dashboardStats } from './stats';
 
 export type JobKind = 'cleanup' | 'import';
 export type JobStatus = 'running' | 'done' | 'error';
@@ -157,6 +158,7 @@ const startJob = (
       });
     } finally {
       activeJobId = null;
+      dashboardStats.invalidate();
     }
   })();
 

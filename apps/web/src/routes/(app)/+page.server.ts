@@ -1,13 +1,15 @@
-import { compareSongsAlreadyListened, createDemoTidalClient } from '@tidal/core';
+import { createDemoTidalClient, planCleanup } from '@tidal/core';
 import { redirect } from '@sveltejs/kit';
 import { loadWebConfig } from '../../lib/server/config';
-import { getDemoContext, getLiveStorage, resetDemoContext } from '../../lib/server/database';
+import { getDemoContext, resetDemoContext } from '../../lib/server/database';
 import { getActiveJobSnapshot, getJobSnapshot, startCleanup } from '../../lib/server/jobs';
 import {
   createSettingsContext,
   createTidalClientFor,
   loadHistoryConfig,
 } from '../../lib/server/settings';
+import { dashboardStats } from '../../lib/server/stats';
+import type { RemoteStats } from '../../lib/stats-types';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url }) => {
@@ -16,39 +18,56 @@ export const load: PageServerLoad = async ({ url }) => {
   const job = requestedJob ? getJobSnapshot(requestedJob) : getActiveJobSnapshot();
 
   if (config.demoMode) {
-    const { dataset } = await getDemoContext();
-    const listened = compareSongsAlreadyListened(dataset.playlist, dataset.tracks);
+    const { storage, dataset } = await getDemoContext();
+    const plan = planCleanup(
+      dataset.playlist.map((track) => ({ ...track, itemId: null })),
+      dataset.tracks.map((track) => ({ name: track.name, artist: track.artist ?? '' })),
+    );
+
+    const remote: Promise<RemoteStats> = Promise.resolve({
+      playlist: dataset.playlist.length,
+      toRemove: plan.toRemove.length,
+      review: await storage.countImportItems('review'),
+      updatedAt: null,
+      throttled: false,
+    });
+
     return {
       mode: 'demo' as const,
       configured: true,
       playlistName: dataset.config.playlist_name ?? null,
-      stats: {
-        history: dataset.tracks.length,
-        playlist: dataset.playlist.length,
-        listened: listened.length,
-        review: dataset.review.length,
-      },
+      history: dataset.tracks.length,
       latest: dataset.tracks.at(-1) ?? null,
+      remote,
       job,
     };
   }
 
-  const storage = await getLiveStorage();
-  const tracks = await storage.getTracks();
-  const latest = await storage.getLatestTrack();
-  const playlistName = await storage.getConfig('playlist_name');
+  const ctx = await createSettingsContext();
+  const tracks = await ctx.storage.getTracks();
+  const latest = await ctx.storage.getLatestTrack();
+  const playlistName = await ctx.storage.getConfig('playlist_name');
+  const playlistId = await ctx.storage.getConfig('playlist_id');
+  const tidal = await createTidalClientFor(ctx);
+
+  const remote: Promise<RemoteStats> =
+    playlistId && tidal
+      ? dashboardStats.get({ storage: ctx.storage, tidal, playlistId, history: tracks })
+      : Promise.resolve({
+          playlist: null,
+          toRemove: null,
+          review: await ctx.storage.countImportItems('review'),
+          updatedAt: null,
+          throttled: false,
+        });
 
   return {
     mode: 'live' as const,
-    configured: Boolean(await storage.getConfig('playlist_id')),
+    configured: Boolean(playlistId && tidal),
     playlistName,
-    stats: {
-      history: tracks.length,
-      playlist: null,
-      listened: null,
-      review: null,
-    },
+    history: tracks.length,
     latest,
+    remote,
     job,
   };
 };
