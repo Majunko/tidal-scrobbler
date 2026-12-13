@@ -55,11 +55,15 @@ pnpm beatport             # top-100 de Beatport -> beatport_pending.txt
 ## Web
 
 ```bash
-export AUTH_PASSWORD='algo-largo'
 pnpm dev                  # desarrollo en http://localhost:3000
 # o producción:
 docker compose up -d      # http://localhost:3000
 ```
+
+El primer arranque muestra una pantalla **first run**: pide un token (impreso en
+la consola o en `docker compose logs`) y la contraseña que quieras. Se guarda un
+hash `scrypt` en la base de datos; no hay contraseña en el entorno. Si prefieres
+fijarla desde fuera, `AUTH_PASSWORD` sigue funcionando y tiene prioridad.
 
 Modo demo, con datos de ejemplo y sin tocar tu cuenta:
 

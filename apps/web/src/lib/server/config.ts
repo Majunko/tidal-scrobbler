@@ -3,6 +3,7 @@ import { join } from 'node:path';
 export interface WebConfig {
   demoMode: boolean;
   authPassword: string | null;
+  setupToken: string | null;
   origin: string;
   dataDir: string;
   databasePath: string;
@@ -21,6 +22,7 @@ export const loadWebConfig = (env: NodeJS.ProcessEnv = process.env): WebConfig =
   return {
     demoMode: env.DEMO_MODE === 'seeded',
     authPassword: env.AUTH_PASSWORD ? env.AUTH_PASSWORD : null,
+    setupToken: env.SETUP_TOKEN ? env.SETUP_TOKEN : null,
     origin: env.ORIGIN || 'http://localhost:3000',
     dataDir,
     databasePath: env.SCROBBLE_DATABASE_NAME || join(dataDir, 'scrobbles.db'),

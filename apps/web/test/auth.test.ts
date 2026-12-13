@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   SESSION_MAX_AGE,
   createSessionToken,
+  hashPassword,
   verifyPassword,
+  verifyPasswordHash,
   verifySessionToken,
 } from '../src/lib/server/auth';
 
@@ -26,6 +28,38 @@ describe('verifyPassword', () => {
 
   it('rejects a prefix of the password', () => {
     expect(verifyPassword('correct', 'correct horse')).toBe(false);
+  });
+});
+
+describe('password hashing', () => {
+  it('verifies the password it hashed', async () => {
+    const stored = await hashPassword('correct horse battery');
+    expect(await verifyPasswordHash('correct horse battery', stored)).toBe(true);
+  });
+
+  it('rejects a different password', async () => {
+    const stored = await hashPassword('correct horse battery');
+    expect(await verifyPasswordHash('nope', stored)).toBe(false);
+  });
+
+  it('never stores the plaintext', async () => {
+    const stored = await hashPassword('correct horse battery');
+    expect(stored).not.toContain('correct horse battery');
+    expect(stored.startsWith('scrypt$')).toBe(true);
+  });
+
+  it('salts each hash, so the same password hashes differently', async () => {
+    const first = await hashPassword('correct horse battery');
+    const second = await hashPassword('correct horse battery');
+    expect(first).not.toBe(second);
+    expect(await verifyPasswordHash('correct horse battery', first)).toBe(true);
+    expect(await verifyPasswordHash('correct horse battery', second)).toBe(true);
+  });
+
+  it('rejects a malformed stored hash instead of throwing', async () => {
+    expect(await verifyPasswordHash('anything', '')).toBe(false);
+    expect(await verifyPasswordHash('anything', 'scrypt$1$2$3$4')).toBe(false);
+    expect(await verifyPasswordHash('anything', 'bcrypt$1$1$1$salt$hash')).toBe(false);
   });
 });
 

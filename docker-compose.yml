@@ -8,7 +8,10 @@ services:
     volumes:
       - ./data:/data
     environment:
-      AUTH_PASSWORD: ${AUTH_PASSWORD:?set AUTH_PASSWORD in your shell or a .env file}
+      # Optional. If unset, the app shows a first-run screen and stores a scrypt
+      # hash in ./data. The setup token is printed in `docker compose logs`.
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       DATA_DIR: /data
       SCROBBLE_DATABASE_NAME: /data/scrobbles.db

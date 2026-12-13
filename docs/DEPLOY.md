@@ -3,19 +3,30 @@
 ## Docker (recomendado)
 
 ```bash
-export AUTH_PASSWORD='algo-largo-y-aleatorio'
 docker compose up -d
 ```
 
 Abre <http://localhost:3000>. El primer arranque crea `/data/scrobbles.db` y
-`/data/session.key` dentro del volumen `./data`.
+`/data/session.key` dentro del volumen `./data`, y muestra la pantalla **first
+run**:
+
+1. `docker compose logs app` imprime el setup token.
+2. Pega el token, elige una contraseña (mínimo 10 caracteres) y confirma.
+3. La contraseña se guarda como hash `scrypt` en SQLite; el token deja de usarse.
+
+Quien complete esa pantalla se queda la instancia. No la expongas a internet
+antes de crear la contraseña; si necesitas hacerlo, define `SETUP_TOKEN` con un
+valor tuyo y arranca con `AUTH_PASSWORD` vacío.
+
+`AUTH_PASSWORD` sigue siendo válida y tiene prioridad sobre el hash guardado:
+si la defines, no aparece la pantalla de first run.
 
 ### Por qué escucha solo en localhost
 
 `docker-compose.yml` mapea `127.0.0.1:3000:3000`. La app borra tracks de una
 cuenta real, así que no queda expuesta a la red local por defecto. Si quieres
-acceder desde otro dispositivo, cambia a `3000:3000` y asegúrate de que
-`AUTH_PASSWORD` está definida.
+acceder desde otro dispositivo, cambia a `3000:3000` y asegúrate de que hay una
+contraseña configurada.
 
 ## Desarrollo remoto (túnel SSH)
 
@@ -43,14 +54,15 @@ ss -ltnp | grep 3000        # debe mostrar 127.0.0.1:3000
 
 ## Variables de entorno
 
-| Variable                 | Por defecto              | Notas                                                              |
-| ------------------------ | ------------------------ | ------------------------------------------------------------------ |
-| `AUTH_PASSWORD`          | —                        | Si no se define, no hay login (**solo** para localhost)            |
-| `ORIGIN`                 | `http://localhost:3000`  | Obligatoria con `adapter-node` para el chequeo CSRF de formularios |
-| `DATA_DIR`               | `./data`                 | Volumen con la base de datos y la clave de sesión                  |
-| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db` | Ruta del SQLite                                                    |
-| `DEMO_MODE`              | `off`                    | `seeded` usa una BD en memoria con datos de ejemplo                |
-| `TZ`                     | `UTC`                    | Zona horaria de los timestamps mostrados                           |
+| Variable                 | Por defecto              | Notas                                                               |
+| ------------------------ | ------------------------ | ------------------------------------------------------------------- |
+| `AUTH_PASSWORD`          | —                        | Opcional; si se define, tiene prioridad y no hay first run          |
+| `SETUP_TOKEN`            | aleatorio                | Token de la pantalla inicial; por defecto se imprime en el log      |
+| `ORIGIN`                 | `http://localhost:3000`  | Obligatoria con `adapter-node` para el chequeo CSRF de formularios  |
+| `DATA_DIR`               | `./data`                 | Volumen con la base de datos y la clave de sesión                   |
+| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db` | Ruta del SQLite                                                     |
+| `DEMO_MODE`              | `off`                    | `seeded` usa una BD en memoria con datos de ejemplo                 |
+| `TZ`                     | `UTC`                    | Zona horaria del proceso; la UI muestra la hora local del navegador |
 
 ## Demo
 
