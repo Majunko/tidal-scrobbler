@@ -41,13 +41,6 @@
         <a href="/" class={linkClass('/')} aria-current={isActive('/') ? 'page' : undefined}>
           Dashboard
         </a>
-        <a
-          href="/import"
-          class={linkClass('/import')}
-          aria-current={isActive('/import') ? 'page' : undefined}
-        >
-          Import
-        </a>
         {#if data.mode === 'live'}
           <a
             href="/beatport"
@@ -57,6 +50,13 @@
             Beatport
           </a>
         {/if}
+        <a
+          href="/import"
+          class={linkClass('/import')}
+          aria-current={isActive('/import') ? 'page' : undefined}
+        >
+          Import
+        </a>
         <a
           href="/review"
           class={linkClass('/review')}
