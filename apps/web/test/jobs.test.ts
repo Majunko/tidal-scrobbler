@@ -106,6 +106,46 @@ describe('cleanup job', () => {
     await waitFor(first.id);
   });
 
+  it('imports new listens before cleaning and reports them', async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          payload: {
+            count: 1,
+            listens: [
+              {
+                listened_at: 1_797_123_492,
+                track_metadata: { track_name: 'Fresh Listen', artist_name: 'Tester' },
+              },
+            ],
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )) as unknown as typeof fetch;
+
+    try {
+      const tidal = createDemoTidalClient({ latencyMs: 0 });
+      const job = startCleanup({
+        storage,
+        tidal,
+        playlistId: 'demo-playlist',
+        history: { source: 'listenbrainz', username: 'u' },
+      });
+      const final = await waitFor(job.id);
+
+      expect(final.result).toMatchObject({
+        fetched: 1,
+        inserted: 1,
+        historyComplete: true,
+      });
+      expect(await storage.trackExists('Tester', 'Fresh Listen')).toBe(true);
+      expect((await storage.getTracks()).length).toBe(301);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it('drops review items whose track is already listened', async () => {
     await storage.upsertTracks([{ name: 'Review test track', artist: 'Nobody' }]);
     await storage.insertImportItems('batch-review', [

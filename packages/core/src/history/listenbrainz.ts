@@ -54,17 +54,23 @@ export const fetchListenbrainzHistory = async ({
     const url = `https://api.listenbrainz.org/1/user/${encodeURIComponent(username)}/listens?${params.toString()}`;
 
     let data: ListenbrainzResponse | null = null;
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
       try {
         const response = await fetchImpl(url, { headers });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const contentType = response.headers.get('content-type') ?? '';
+        if (contentType.includes('text/html')) {
+          // api.listenbrainz.org answers with a browser-challenge page from
+          // datacenter IPs often enough to be worth naming.
+          throw new Error('HTML response (browser challenge?)');
+        }
         data = (await response.json()) as ListenbrainzResponse;
         break;
       } catch (error) {
         onProgress?.(
-          `ListenBrainz page failed (attempt ${attempt}/3): ${(error as Error).message}`,
+          `ListenBrainz page failed (attempt ${attempt}/5): ${(error as Error).message}`,
         );
-        if (attempt < 3) await sleepImpl(5000);
+        if (attempt < 5) await sleepImpl(5000);
       }
     }
 

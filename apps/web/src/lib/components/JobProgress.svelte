@@ -58,10 +58,14 @@
         cleanupResult.reviewDismissed > 0
           ? ` ${cleanupResult.reviewDismissed} review item(s) dropped as listened.`
           : '';
+      const failed =
+        cleanupResult.historyComplete === false
+          ? ' History fetch failed; no new listens were imported.'
+          : '';
       if (cleanupResult.removed === 0) {
-        return `Nothing to remove — ${cleanupResult.survivors} track(s) stay as they are.${cleared}`;
+        return `Nothing to remove — ${cleanupResult.survivors} track(s) stay as they are.${cleared}${failed}`;
       }
-      return `Removed ${cleanupResult.removed} track(s). ${cleanupResult.survivors} still on the playlist.${cleared}`;
+      return `Removed ${cleanupResult.removed} track(s). ${cleanupResult.survivors} still on the playlist.${cleared}${failed}`;
     }
 
     if (importResult) {
@@ -83,7 +87,8 @@
         (cleanupResult.removed > 0 ||
           cleanupResult.listened > 0 ||
           cleanupResult.duplicates > 0 ||
-          cleanupResult.reviewDismissed > 0),
+          cleanupResult.reviewDismissed > 0 ||
+          cleanupResult.historyComplete !== null),
     ),
   );
 
@@ -146,10 +151,8 @@
 
     {#if cleanupResult && showCleanupTable}
       <dl class="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-        {#if cleanupResult.fetched > 0}
+        {#if cleanupResult.historyComplete !== null}
           <div><dt class="text-muted">Fetched</dt><dd class="tabular-nums">{cleanupResult.fetched}</dd></div>
-        {/if}
-        {#if cleanupResult.inserted > 0}
           <div><dt class="text-muted">New listens</dt><dd class="tabular-nums">{cleanupResult.inserted}</dd></div>
         {/if}
         <div><dt class="text-muted">Listened</dt><dd class="tabular-nums">{cleanupResult.listened}</dd></div>
@@ -163,6 +166,16 @@
           </div>
         {/if}
       </dl>
+    {/if}
+
+    {#if cleanupResult && cleanupResult.historyComplete === false}
+      <p
+        class="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300"
+      >
+        <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
+        The listening history could not be fetched, so no new listens were imported and the history
+        count is unchanged. The cursor was left untouched: run Clean playlist again to retry.
+      </p>
     {/if}
 
     {#if cleanupResult && cleanupResult.tracks.length > 0}

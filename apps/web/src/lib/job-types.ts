@@ -13,6 +13,8 @@ export interface CleanupTrackDetail {
 export interface CleanupJobResult {
   fetched: number;
   inserted: number;
+  /** False when the history fetch failed and the cursor was left unchanged. */
+  historyComplete: boolean | null;
   listened: number;
   duplicates: number;
   removed: number;

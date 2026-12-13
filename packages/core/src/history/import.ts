@@ -79,14 +79,15 @@ export const importHistory = async ({
 
   let cursor: number | null = storedCursor;
   if (result.complete) {
+    // An empty page does not move the cursor: a scrobbler can submit a listen
+    // with an older timestamp after we have seen it, and jumping to `now` would
+    // skip that listen forever. Re-reading from the last known point is cheap.
     if (result.tracks.length > 0) {
       cursor = Math.max(
         ...result.tracks.map((track) => Math.floor(new Date(track.date).getTime() / 1000)),
       );
-    } else {
-      cursor = Math.floor(Date.now() / 1000);
+      await storage.setImportCursor(source, cursor);
     }
-    await storage.setImportCursor(source, cursor);
   } else {
     onLog('Fetch did not complete; import cursor left unchanged.');
   }

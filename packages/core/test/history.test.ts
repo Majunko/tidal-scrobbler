@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Storage } from '../src/storage/types.js';
+import { importHistory } from '../src/history/import.js';
 import { fetchLastfmHistory } from '../src/history/lastfm.js';
 import { fetchListenbrainzHistory } from '../src/history/listenbrainz.js';
 
@@ -117,7 +119,7 @@ describe('fetchListenbrainzHistory', () => {
     expect(auth).toBe('Token secret');
   });
 
-  it('gives up after three attempts and leaves the cursor untouched', async () => {
+  it('gives up after five attempts and leaves the cursor untouched', async () => {
     const sleeps: number[] = [];
     const result = await fetchListenbrainzHistory({
       username: 'u',
@@ -128,6 +130,58 @@ describe('fetchListenbrainzHistory', () => {
     });
 
     expect(result.complete).toBe(false);
-    expect(sleeps).toEqual([5000, 5000]);
+    expect(sleeps).toEqual([5000, 5000, 5000, 5000]);
+  });
+});
+
+describe('importHistory', () => {
+  const stubStorage = (cursor: number | null) => {
+    const setCalls: number[] = [];
+    const storage = {
+      importCursor: async () => cursor,
+      upsertTracks: async () => 0,
+      setImportCursor: async (_source: string, epoch: number) => {
+        setCalls.push(epoch);
+      },
+    } as unknown as Storage;
+    return { storage, setCalls };
+  };
+
+  it('does not advance the cursor when the page is empty', async () => {
+    const { storage, setCalls } = stubStorage(1_700_000_000);
+
+    const result = await importHistory({
+      storage,
+      config: { source: 'listenbrainz', username: 'u' },
+      fetchImpl: jsonFetch({ payload: { listens: [], count: 0 } }),
+    });
+
+    expect(result.complete).toBe(true);
+    expect(result.cursor).toBe(1_700_000_000);
+    expect(setCalls).toEqual([]);
+  });
+
+  it('advances the cursor to the newest fetched listen', async () => {
+    const { storage, setCalls } = stubStorage(1_600_000_000);
+
+    const result = await importHistory({
+      storage,
+      config: { source: 'listenbrainz', username: 'u' },
+      fetchImpl: jsonFetch({
+        payload: {
+          count: 1,
+          listens: [
+            {
+              listened_at: 1_700_000_000,
+              track_metadata: { track_name: 'Grey', artist_name: 'Kölsch' },
+            },
+          ],
+        },
+      }),
+    });
+
+    expect(result.complete).toBe(true);
+    expect(result.cursor).toBe(1_700_000_000);
+    expect(setCalls).toEqual([1_700_000_000]);
   });
 });

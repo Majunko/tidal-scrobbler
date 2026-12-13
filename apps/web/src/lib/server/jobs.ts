@@ -40,6 +40,8 @@ export type JobPhase =
 export interface CleanupJobResult {
   fetched: number;
   inserted: number;
+  /** False when the history fetch failed and the cursor was left unchanged. */
+  historyComplete: boolean | null;
   listened: number;
   duplicates: number;
   removed: number;
@@ -211,6 +213,8 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
     const { storage, tidal, playlistId, history } = options;
     let fetched = 0;
     let inserted = 0;
+    /** null = no history source configured for this run. */
+    let historyComplete: boolean | null = null;
 
     if (history) {
       set({ phase: 'import', message: 'Importing new listens…', done: 0, total: null });
@@ -223,6 +227,7 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
       });
       fetched = imported.fetched;
       inserted = imported.inserted;
+      historyComplete = imported.complete;
     }
 
     set({ phase: 'playlist', message: 'Fetching playlist…', done: 0, total: null });
@@ -291,6 +296,7 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
     return {
       fetched,
       inserted,
+      historyComplete,
       listened: plan.listened.length,
       duplicates: plan.duplicates.length,
       removed,
