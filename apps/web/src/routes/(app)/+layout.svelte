@@ -17,7 +17,7 @@
 
   /** Muted links turn into a soft pill for the current section. */
   const linkClass = (href: string): string =>
-    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 transition sm:px-2.5 ${
+    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 transition md:px-2.5 ${
       isActive(href)
         ? 'bg-panel text-slate-100'
         : 'text-muted hover:bg-panel/60 hover:text-slate-200'
@@ -29,9 +29,9 @@
     class="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur supports-[backdrop-filter]:bg-ink/70"
   >
     <div
-      class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3 sm:flex-nowrap"
+      class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3 md:flex-nowrap"
     >
-      <div class="mr-auto flex items-center gap-3 whitespace-nowrap sm:mr-0">
+      <div class="mr-auto flex items-center gap-3 whitespace-nowrap md:mr-0">
         <a
           href="/"
           class="inline-flex items-center gap-2 font-semibold tracking-tight transition hover:text-accent"
@@ -47,7 +47,7 @@
       </div>
 
       <nav
-        class="order-last flex w-full flex-wrap items-center justify-between gap-1 text-[13px] sm:order-none sm:w-auto sm:flex-nowrap sm:justify-start sm:text-sm"
+        class="order-last flex w-full flex-wrap items-center justify-between gap-1 text-[13px] md:order-none md:w-auto md:flex-nowrap md:justify-start md:text-sm"
         aria-label="Main"
       >
         <a href="/" class={linkClass('/')} aria-current={isActive('/') ? 'page' : undefined}>
@@ -87,15 +87,15 @@
         </a>
       </nav>
 
-      <div class="flex items-center gap-1 text-sm">
+      <div class="flex items-center gap-1 text-sm md:ml-auto">
         <a
           href="/settings"
           class={linkClass('/settings')}
           aria-current={isActive('/settings') ? 'page' : undefined}
           aria-label="Settings"
         >
-          <Settings class="h-4 w-4 sm:hidden" size={16} strokeWidth={1.8} aria-hidden="true" />
-          <span class="hidden sm:inline">Settings</span>
+          <Settings class="h-4 w-4" size={16} strokeWidth={1.8} aria-hidden="true" />
+          <span class="hidden md:inline">Settings</span>
         </a>
 
         {#if data.authEnabled}
@@ -105,8 +105,8 @@
               aria-label="Sign out"
               class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-muted transition hover:bg-panel/60 hover:text-slate-200"
             >
-              <LogOut class="h-4 w-4 sm:hidden" size={16} strokeWidth={1.8} aria-hidden="true" />
-              <span class="hidden sm:inline">Sign out</span>
+              <LogOut class="h-4 w-4" size={16} strokeWidth={1.8} aria-hidden="true" />
+              <span class="hidden md:inline">Sign out</span>
             </button>
           </form>
         {/if}
