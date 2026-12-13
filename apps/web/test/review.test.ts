@@ -5,10 +5,10 @@ import { dismissImportItem, resolveImportItem } from '../src/lib/server/review';
 let storage: Storage;
 let added: string[];
 
-const tidal = (): TidalPort => ({
+const tidal = (existing: string[] = []): TidalPort => ({
   getUserPlaylists: async () => [],
   getPlaylistItems: async () => [],
-  getPlaylistTrackIds: async () => new Set(),
+  getPlaylistTrackIds: async () => new Set(existing),
   getTracks: async () => [],
   searchTracks: async () => [],
   getTrackDetails: async () => null,
@@ -46,6 +46,21 @@ describe('resolveImportItem', () => {
     await resolveImportItem({ storage, tidal: tidal(), playlistId: 'playlist-1' }, id, 'tidal-42');
 
     expect(added).toEqual(['tidal-42']);
+    const [item] = await storage.getImportItems('imported');
+    expect(item).toMatchObject({ id, status: 'imported', tidalId: 'tidal-42' });
+    expect(await storage.countImportItems('review')).toBe(0);
+  });
+
+  it('skips the add when the track is already on the playlist', async () => {
+    const id = await seedItem();
+
+    await resolveImportItem(
+      { storage, tidal: tidal(['tidal-42']), playlistId: 'playlist-1' },
+      id,
+      'tidal-42',
+    );
+
+    expect(added).toEqual([]);
     const [item] = await storage.getImportItems('imported');
     expect(item).toMatchObject({ id, status: 'imported', tidalId: 'tidal-42' });
     expect(await storage.countImportItems('review')).toBe(0);

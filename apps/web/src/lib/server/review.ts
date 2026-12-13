@@ -6,13 +6,20 @@ export interface ReviewContext {
   playlistId: string;
 }
 
-/** Add the chosen Tidal track to the playlist and mark the item as imported. */
+/**
+ * Add the chosen Tidal track to the playlist and mark the item as imported.
+ * If the track is already on the playlist (it may have been added by another
+ * review item), skip the API call: no duplicate, the item just leaves the queue.
+ */
 export const resolveImportItem = async (
   { storage, tidal, playlistId }: ReviewContext,
   itemId: number,
   tidalId: string,
 ): Promise<void> => {
-  await tidal.addToPlaylist(playlistId, [tidalId]);
+  const existing = await tidal.getPlaylistTrackIds(playlistId);
+  if (!existing.has(String(tidalId))) {
+    await tidal.addToPlaylist(playlistId, [tidalId]);
+  }
   await storage.updateImportItem(itemId, { status: 'imported', tidalId });
 };
 
