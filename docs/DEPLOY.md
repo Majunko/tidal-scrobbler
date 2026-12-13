@@ -87,6 +87,28 @@ environment:
 - To move existing data: `pnpm migrate:postgres` (see README). Encrypted
   `secrets` require the same `data/secret.key`.
 
+### Verifying the Supabase pooler certificate
+
+The Supabase pooler presents a certificate chain rooted in the self-signed
+`Supabase Root 2021 CA`. `DATABASE_SSL=require` encrypts but does not verify it.
+For `verify-full`:
+
+1. Save the root certificate to `data/supabase-root-2021.pem`.
+2. Set `NODE_EXTRA_CA_CERTS=/path/to/data/supabase-root-2021.pem` for the app.
+   In Docker the path is `/data/supabase-root-2021.pem`.
+3. Set `DATABASE_SSL=verify-full`.
+
+Extract the root from the pooler chain with:
+
+```bash
+openssl s_client -starttls postgres -connect <pooler-host>:5432 \
+  -servername <pooler-host> -showcerts </dev/null 2>/dev/null \
+  | awk '/BEGIN CERTIFICATE/{n++} n==3{print} /END CERTIFICATE/ && n==3{exit}' \
+  > data/supabase-root-2021.pem
+```
+
+The root is valid until 2031; if Supabase rotates it, replace the file.
+
 ## Remote development (SSH tunnel)
 
 The dev server listens on `127.0.0.1:3000` (set in `apps/web/vite.config.ts`
@@ -113,22 +135,22 @@ ss -ltnp | grep 3000        # must show 127.0.0.1:3000
 
 ## Environment variables
 
-| Variable                 | Default                    | Notes                                                                 |
-| ------------------------ | -------------------------- | --------------------------------------------------------------------- |
-| `AUTH_PASSWORD`          | —                          | Optional; if set, it takes precedence and there is no first run       |
-| `SETUP_TOKEN`            | random                     | First-run token; by default it is printed in the log                  |
-| `ORIGIN`                 | `http://localhost:3000`    | Required with `adapter-node` for the form CSRF check                  |
-| `TIDAL_REDIRECT_URI`     | `$ORIGIN/callback`         | Must exactly match the Tidal app redirect URI                         |
-| `DATA_DIR`               | `./data`                   | Volume with keys, `bootstrap.json` and the local SQLite file          |
-| `DB_BACKEND`             | `sqlite`                   | `sqlite`, `postgres` or `supabase` (postgres alias)                   |
-| `DATABASE_URL`           | —                          | PostgreSQL connection string; required with `postgres`/`supabase`     |
-| `SUPABASE_DB_URL`        | —                          | `DATABASE_URL` alias for Supabase users                               |
-| `DATABASE_SSL`           | —                          | `require` (encrypt without cert validation), `verify-full`, `disable` |
-| `DB_BOOTSTRAP_FILE`      | `$DATA_DIR/bootstrap.json` | Where the wizard persists the backend choice                          |
-| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db`   | SQLite path (only for the `sqlite` backend)                           |
-| `DEMO_MODE`              | `off`                      | `seeded` uses an in-memory database with sample data                  |
-| `BEATPORT_API_CLIENT_ID` | —                          | Optional; if missing, Beatport is scraped from the web                |
-| `TZ`                     | `UTC`                      | Process time zone; the UI shows the browser's local time              |
+| Variable                 | Default                    | Notes                                                                           |
+| ------------------------ | -------------------------- | ------------------------------------------------------------------------------- |
+| `AUTH_PASSWORD`          | —                          | Optional; if set, it takes precedence and there is no first run                 |
+| `SETUP_TOKEN`            | random                     | First-run token; by default it is printed in the log                            |
+| `ORIGIN`                 | `http://localhost:3000`    | Required with `adapter-node` for the form CSRF check                            |
+| `TIDAL_REDIRECT_URI`     | `$ORIGIN/callback`         | Must exactly match the Tidal app redirect URI                                   |
+| `DATA_DIR`               | `./data`                   | Volume with keys, `bootstrap.json` and the local SQLite file                    |
+| `DB_BACKEND`             | `sqlite`                   | `sqlite`, `postgres` or `supabase` (postgres alias)                             |
+| `DATABASE_URL`           | —                          | PostgreSQL connection string; required with `postgres`/`supabase`               |
+| `SUPABASE_DB_URL`        | —                          | `DATABASE_URL` alias for Supabase users                                         |
+| `DATABASE_SSL`           | —                          | `require` encrypts without cert validation; `verify-full` needs the Supabase CA |
+| `DB_BOOTSTRAP_FILE`      | `$DATA_DIR/bootstrap.json` | Where the wizard persists the backend choice                                    |
+| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db`   | SQLite path (only for the `sqlite` backend)                                     |
+| `DEMO_MODE`              | `off`                      | `seeded` uses an in-memory database with sample data                            |
+| `BEATPORT_API_CLIENT_ID` | —                          | Optional; if missing, Beatport is scraped from the web                          |
+| `TZ`                     | `UTC`                      | Process time zone; the UI shows the browser's local time                        |
 
 ## Demo
 

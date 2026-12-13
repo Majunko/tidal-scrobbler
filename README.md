@@ -79,8 +79,12 @@ DB_BACKEND=postgres        # 'supabase' is an alias
 DATABASE_URL=postgresql://user:pass@host:5432/db?sslmode=require
 # or, for Supabase:
 SUPABASE_DB_URL=postgresql://postgres.<ref>:<pass>@...pooler.supabase.com:5432/postgres
-DATABASE_SSL=require       # require | verify-full | disable
+DATABASE_SSL=verify-full   # require | verify-full | disable
 ```
+
+The Supabase pooler uses its own self-signed root CA. To use `verify-full` with
+Supabase, save the root to `data/supabase-root-2021.pem` and set
+`NODE_EXTRA_CA_CERTS` to that path. See `docs/DEPLOY.md`.
 
 The schema is created automatically on first boot (`ensureSchema`). The web
 wizard persists the choice in `data/bootstrap.json` (configurable with

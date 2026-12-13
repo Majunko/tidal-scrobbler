@@ -22,5 +22,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-}
       SUPABASE_DB_URL: ${SUPABASE_DB_URL:-}
       DATABASE_SSL: ${DATABASE_SSL:-}
+      # Set to /data/supabase-root-2021.pem when DATABASE_SSL=verify-full.
+      NODE_EXTRA_CA_CERTS: ${NODE_EXTRA_CA_CERTS:-}
       TZ: ${TZ:-UTC}
     restart: unless-stopped
