@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { AudioLines } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
 
   let { children }: { children: Snippet } = $props();
@@ -12,7 +11,14 @@
         href="/"
         class="inline-flex items-center gap-2 font-semibold tracking-tight transition hover:text-accent"
       >
-        <AudioLines size={18} strokeWidth={2} class="text-accent" aria-hidden="true" />
+        <img
+          src="/logo.png"
+          alt=""
+          width="24"
+          height="24"
+          class="h-6 w-6 rounded-md object-cover"
+          aria-hidden="true"
+        />
         tidal-scrobbler
       </a>
       <span class="text-xs uppercase tracking-widest text-muted">setup</span>

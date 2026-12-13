@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AudioLines, ExternalLink, LogOut, Settings } from '@lucide/svelte';
+  import { ExternalLink, LogOut, Settings } from '@lucide/svelte';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -36,7 +36,14 @@
           href="/"
           class="inline-flex items-center gap-2 font-semibold tracking-tight transition hover:text-accent"
         >
-          <AudioLines size={18} strokeWidth={2} class="text-accent" aria-hidden="true" />
+          <img
+            src="/logo.png"
+            alt=""
+            width="24"
+            height="24"
+            class="h-6 w-6 rounded-md object-cover"
+            aria-hidden="true"
+          />
           tidal-scrobbler
         </a>
         {#if data.mode === 'demo'}
