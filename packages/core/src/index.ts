@@ -11,7 +11,18 @@ export type {
   TrackRow,
 } from './storage/types.js';
 export { createSqliteStorage, type SqliteStorageOptions } from './storage/sqlite.js';
-export { SCHEMA_STATEMENTS } from './storage/schema.js';
+export {
+  createPostgresStorage,
+  type PostgresStorageOptions,
+  type PostgresSsl,
+} from './storage/postgres.js';
+export {
+  createStorage,
+  normalizeStorageBackend,
+  type StorageBackend,
+  type StorageOptions,
+} from './storage/factory.js';
+export { SCHEMA_STATEMENTS, POSTGRES_SCHEMA_STATEMENTS } from './storage/schema.js';
 export { seedStorage, type SeedResult } from './storage/seed.js';
 export type {
   DemoDataset,

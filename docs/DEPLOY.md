@@ -6,13 +6,18 @@
 docker compose up -d
 ```
 
-Abre <http://localhost:3000>. El primer arranque crea `/data/scrobbles.db` y
-`/data/session.key` dentro del volumen `./data`, y muestra la pantalla **first
+Abre <http://localhost:3000>. El primer arranque muestra la pantalla **first
 run**:
 
-1. `docker compose logs app` imprime el setup token.
-2. Pega el token, elige una contraseña (mínimo 10 caracteres) y confirma.
-3. La contraseña se guarda como hash `scrypt` en SQLite; el token deja de usarse.
+1. Elige SQLite (por defecto) o PostgreSQL. Si eliges PostgreSQL, pega la
+   cadena de conexión y la app prueba la conexión y crea el esquema.
+2. `docker compose logs app` imprime el setup token.
+3. Pega el token, elige una contraseña (mínimo 10 caracteres) y confirma.
+4. La contraseña se guarda como hash `scrypt` en la base elegida; el token deja
+   de usarse.
+
+La elección se persiste en `data/bootstrap.json` (modo `0600`). Si defines
+`DB_BACKEND` en el entorno, tiene prioridad sobre ese archivo.
 
 Puedes cambiarla después en **Settings → Password**: pide la actual, guarda la
 nueva y rota `session.key`, así que el resto de navegadores queda desconectado.
@@ -32,6 +37,32 @@ si la defines, no aparece la pantalla de first run.
 cuenta real, así que no queda expuesta a la red local por defecto. Si quieres
 acceder desde otro dispositivo, cambia a `3000:3000` y asegúrate de que hay una
 contraseña configurada.
+
+## PostgreSQL / Supabase (opcional)
+
+SQLite sigue siendo el valor por defecto. Para usar PostgreSQL self-hosted o
+Supabase, define en el entorno del contenedor:
+
+```yaml
+environment:
+  DB_BACKEND: postgres
+  DATABASE_URL: postgresql://user:pass@host:5432/db
+  DATABASE_SSL: require # require | verify-full | disable
+  # Para Supabase también puedes usar:
+  # SUPABASE_DB_URL: postgresql://postgres.<ref>:<pass>@...pooler.supabase.com:5432/postgres
+```
+
+- El esquema se crea solo en el primer arranque: `tracks`, `cursors`, `config`,
+  `secrets` e `import_items`. Puedes probar la conexión desde **Settings →
+  Database**.
+- En Supabase usa la cadena del **pooler** (Connect → PostgreSQL → URI). El rol
+  `postgres` puede crear tablas; un rol restringido necesita permisos DDL.
+- `DATABASE_URL` incluye la contraseña: trátala como un secreto y no la expongas
+  al navegador.
+- La web y `apps/cli` pueden compartir esta base; el CLI viejo
+  (`tidal_scrobbler_cli`) mantiene la suya y no debe apuntar aquí.
+- Para mover datos existentes: `pnpm migrate:postgres` (ver README). Los
+  `secrets` cifrados requieren el mismo `data/secret.key`.
 
 ## Desarrollo remoto (túnel SSH)
 
@@ -59,16 +90,21 @@ ss -ltnp | grep 3000        # debe mostrar 127.0.0.1:3000
 
 ## Variables de entorno
 
-| Variable                 | Por defecto              | Notas                                                               |
-| ------------------------ | ------------------------ | ------------------------------------------------------------------- |
-| `AUTH_PASSWORD`          | —                        | Opcional; si se define, tiene prioridad y no hay first run          |
-| `SETUP_TOKEN`            | aleatorio                | Token de la pantalla inicial; por defecto se imprime en el log      |
-| `ORIGIN`                 | `http://localhost:3000`  | Obligatoria con `adapter-node` para el chequeo CSRF de formularios  |
-| `DATA_DIR`               | `./data`                 | Volumen con la base de datos y la clave de sesión                   |
-| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db` | Ruta del SQLite                                                     |
-| `DEMO_MODE`              | `off`                    | `seeded` usa una BD en memoria con datos de ejemplo                 |
-| `BEATPORT_API_CLIENT_ID` | —                        | Opcional; si falta, se scrapea de la web de Beatport                |
-| `TZ`                     | `UTC`                    | Zona horaria del proceso; la UI muestra la hora local del navegador |
+| Variable                 | Por defecto                | Notas                                                               |
+| ------------------------ | -------------------------- | ------------------------------------------------------------------- |
+| `AUTH_PASSWORD`          | —                          | Opcional; si se define, tiene prioridad y no hay first run          |
+| `SETUP_TOKEN`            | aleatorio                  | Token de la pantalla inicial; por defecto se imprime en el log      |
+| `ORIGIN`                 | `http://localhost:3000`    | Obligatoria con `adapter-node` para el chequeo CSRF de formularios  |
+| `DATA_DIR`               | `./data`                   | Volumen con claves, `bootstrap.json` y el SQLite local              |
+| `DB_BACKEND`             | `sqlite`                   | `sqlite`, `postgres` o `supabase` (alias de postgres)               |
+| `DATABASE_URL`           | —                          | Cadena de PostgreSQL; requerida con `postgres`/`supabase`           |
+| `SUPABASE_DB_URL`        | —                          | Alias de `DATABASE_URL` para usuarios de Supabase                   |
+| `DATABASE_SSL`           | —                          | `require` (cifra sin validar cert), `verify-full` o `disable`       |
+| `DB_BOOTSTRAP_FILE`      | `$DATA_DIR/bootstrap.json` | Dónde persiste el wizard la elección de backend                     |
+| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db`   | Ruta del SQLite (solo backend `sqlite`)                             |
+| `DEMO_MODE`              | `off`                      | `seeded` usa una BD en memoria con datos de ejemplo                 |
+| `BEATPORT_API_CLIENT_ID` | —                          | Opcional; si falta, se scrapea de la web de Beatport                |
+| `TZ`                     | `UTC`                      | Zona horaria del proceso; la UI muestra la hora local del navegador |
 
 ## Demo
 
@@ -81,14 +117,23 @@ toca ninguna cuenta de Tidal.
 
 ## Backup
 
-Todo el estado vive en `./data`:
+Con SQLite, todo el estado vive en `./data`:
 
 ```bash
 tar czf tidal-backup.tgz data/
 ```
 
-Si pierdes `data/session.key`, solo tienes que volver a iniciar sesión. Si
-pierdes la base de datos, tendrás que reimportar el historial.
+Con PostgreSQL/Supabase, la base de datos se respalda desde el servidor o el
+panel de Supabase. Sigue respaldando `./data` porque contiene:
+
+- `session.key`: si se pierde, solo hay que volver a iniciar sesión.
+- `secret.key`: sin él, los secretos cifrados en la base (tokens de Tidal, API
+  keys) son ilegibles y hay que reautorizar.
+- `bootstrap.json`: la elección de backend del wizard. Si elegiste PostgreSQL,
+  también contiene la cadena de conexión (con contraseña), por eso el archivo
+  se crea con permisos `0600`.
+
+Si pierdes la base de datos, tendrás que reimportar el historial.
 
 ## Notas
 

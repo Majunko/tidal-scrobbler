@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { TokenBucket, createSqliteStorage, createTidalClient, runCleanup } from '@tidal/core';
+import { TokenBucket, createStorage, createTidalClient, runCleanup } from '@tidal/core';
 import { loadConfig } from '../config.js';
 import { importHistory } from '../history/index.js';
 import { printSameLine } from '../progress.js';
@@ -9,7 +9,12 @@ const PLAYLIST_SNAPSHOT_FILE = 'tidal_playlist.txt';
 
 const main = async (): Promise<void> => {
   const config = loadConfig();
-  const storage = createSqliteStorage({ path: config.databasePath });
+  const storage = createStorage({
+    backend: config.dbBackend,
+    sqlitePath: config.databasePath,
+    databaseUrl: config.databaseUrl,
+    ssl: config.databaseSsl,
+  });
   await storage.connect();
   await storage.ensureSchema();
 

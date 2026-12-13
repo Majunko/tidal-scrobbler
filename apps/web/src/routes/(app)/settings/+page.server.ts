@@ -8,6 +8,7 @@ import {
 import { rotateSessionKey } from '../../../lib/server/auth';
 import { loadWebConfig } from '../../../lib/server/config';
 import { getDemoContext, getLiveStorage } from '../../../lib/server/database';
+import { setCachedHasPassword } from '../../../lib/server/password-cache';
 import { startSession } from '../../../lib/server/session';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,10 +23,35 @@ export const load: PageServerLoad = async () => {
     playlistName: await storage.getConfig('playlist_name'),
     minLength: MIN_PASSWORD_LENGTH,
     maxLength: MAX_PASSWORD_LENGTH,
+    dbBackend: config.dbBackend,
+    backendSource: config.backendSource,
+    databaseUrlConfigured: Boolean(config.databaseUrl),
   };
 };
 
 export const actions: Actions = {
+  testDatabase: async () => {
+    const config = loadWebConfig();
+    if (config.demoMode) return { database: 'Demo uses in-memory SQLite.' };
+
+    try {
+      const storage = await getLiveStorage();
+      await storage.getConfig('__healthz__');
+      return {
+        database:
+          config.dbBackend === 'sqlite'
+            ? `SQLite is reachable (${config.databasePath}).`
+            : 'PostgreSQL is reachable.',
+      };
+    } catch (error) {
+      console.error('Database test failed:', (error as Error).message);
+      return fail(503, {
+        databaseError:
+          'Could not reach the database. Check the server log and the connection string.',
+      });
+    }
+  },
+
   password: async ({ request, cookies, url }) => {
     const config = loadWebConfig();
     if (config.demoMode) {
@@ -64,6 +90,7 @@ export const actions: Actions = {
     }
 
     await setPassword(storage, next);
+    setCachedHasPassword(true);
     // Sign out every other browser: the old cookie-signing key stops working.
     rotateSessionKey(config.dataDir);
     startSession(cookies, url, config.dataDir);

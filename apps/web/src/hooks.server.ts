@@ -1,9 +1,10 @@
+import { existsSync } from 'node:fs';
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { hasStoredPassword } from './lib/server/account';
-import { SESSION_COOKIE, verifySessionToken } from './lib/server/auth';
 import { loadWebConfig } from './lib/server/config';
 import { getLiveStorage } from './lib/server/database';
+import { getCachedHasPassword } from './lib/server/password-cache';
+import { SESSION_COOKIE, verifySessionToken } from './lib/server/auth';
 import { setupToken } from './lib/server/setup-token';
 
 const PUBLIC_PREFIXES = ['/login', '/healthz'];
@@ -16,6 +17,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   const path = event.url.pathname;
 
   event.locals.demo = config.demoMode;
+
+  // The health endpoint reports the database state itself; do not block it
+  // behind the login/setup flow (a monitor must be able to see a 503).
+  if (path === '/healthz') return resolve(event);
 
   // Demo instances are public and must never touch the data volume through the
   // setup/settings flows.
@@ -36,15 +41,37 @@ export const handle: Handle = async ({ event, resolve }) => {
   let needsSetup = false;
   let authenticated = false;
 
-  if (config.authPassword) {
-    authenticated = verifySessionToken(event.cookies.get(SESSION_COOKIE), config.dataDir);
-  } else {
-    const storage = await getLiveStorage();
-    if (await hasStoredPassword(storage)) {
+  try {
+    if (config.authPassword) {
       authenticated = verifySessionToken(event.cookies.get(SESSION_COOKIE), config.dataDir);
     } else {
-      needsSetup = true;
+      // A brand-new SQLite install has no file yet: do not create an empty
+      // database before the admin has chosen a backend on the first-run screen.
+      const freshSqlite =
+        config.dbBackend === 'sqlite' &&
+        config.backendSource === 'default' &&
+        !existsSync(config.databasePath);
+      // `DB_BACKEND=postgres` without a URL is a configuration state the
+      // first-run screen can fix; do not turn it into a 503.
+      const missingPostgresUrl = config.dbBackend === 'postgres' && !config.databaseUrl;
+
+      if (freshSqlite || missingPostgresUrl) {
+        needsSetup = true;
+      } else {
+        const storage = await getLiveStorage();
+        if (await getCachedHasPassword(storage)) {
+          authenticated = verifySessionToken(event.cookies.get(SESSION_COOKIE), config.dataDir);
+        } else {
+          needsSetup = true;
+        }
+      }
     }
+  } catch (error) {
+    console.error('Database unavailable:', (error as Error).message);
+    return new Response(
+      'Database unavailable. Check the server log and the database connection.\n',
+      { status: 503, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } },
+    );
   }
 
   event.locals.authenticated = authenticated;
@@ -53,7 +80,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     // Print the token before the redirect, so it is already in the container
     // log by the time the first-run page asks for it.
     setupToken(config);
-    if (path !== '/first-run' && path !== '/healthz') throw redirect(303, '/first-run');
+    if (path !== '/first-run') throw redirect(303, '/first-run');
     return resolve(event);
   }
 

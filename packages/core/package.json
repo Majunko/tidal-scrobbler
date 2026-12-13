@@ -20,9 +20,11 @@
     "seed:demo": "pnpm build && node dist/bin/seed-demo.js"
   },
   "dependencies": {
-    "fuse.js": "^7.5.0"
+    "fuse.js": "^7.5.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1"
   }
 }

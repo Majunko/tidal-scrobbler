@@ -1,8 +1,13 @@
+import { normalizeStorageBackend, type PostgresSsl, type StorageBackend } from '@tidal/core';
+
 export type HistorySource = 'listenbrainz' | 'lastfm';
 
 export interface CliConfig {
   envFile: string;
   databasePath: string;
+  dbBackend: StorageBackend;
+  databaseUrl: string | null;
+  databaseSsl: PostgresSsl | undefined;
   playlistId: string;
   redirectUri: string;
   tidal: {
@@ -59,7 +64,18 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): CliConfig => {
   const clientId = required('TIDAL_CLIENT_ID');
   const clientSecret = required('TIDAL_CLIENT_SECRET');
   const playlistId = required('TIDAL_PLAYLIST_ID');
-  const databasePath = required('SCROBBLE_DATABASE_NAME');
+
+  const dbBackend = normalizeStorageBackend(env.DB_BACKEND);
+  const databaseUrl = env.DATABASE_URL?.trim() || env.SUPABASE_DB_URL?.trim() || null;
+  const databasePath =
+    dbBackend === 'sqlite'
+      ? required('SCROBBLE_DATABASE_NAME')
+      : (env.SCROBBLE_DATABASE_NAME ?? '');
+  if (dbBackend === 'postgres' && !databaseUrl) {
+    missing.push('DATABASE_URL/SUPABASE_DB_URL');
+  }
+
+  const databaseSsl = env.DATABASE_SSL?.trim().toLowerCase();
 
   const lastfm =
     env.LASTFM_USERNAME && env.LASTFM_API_KEY
@@ -80,6 +96,16 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): CliConfig => {
   return {
     envFile: env.ENV_FILE ?? '.env',
     databasePath,
+    dbBackend,
+    databaseUrl,
+    databaseSsl:
+      databaseSsl === 'require'
+        ? { rejectUnauthorized: false }
+        : databaseSsl === 'verify-full' || databaseSsl === 'true'
+          ? true
+          : databaseSsl === 'disable' || databaseSsl === 'false'
+            ? false
+            : undefined,
     playlistId,
     redirectUri: env.TIDAL_REDIRECT_URI ?? DEFAULT_REDIRECT_URI,
     tidal: {

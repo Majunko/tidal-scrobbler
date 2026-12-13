@@ -13,9 +13,11 @@
     "lint": "vp lint",
     "fmt": "vp fmt",
     "parity": "node scripts/parity-check.mjs",
+    "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.mjs",
     "seed:demo": "pnpm --filter @tidal/core seed:demo"
   },
   "devDependencies": {
+    "@tidal/core": "workspace:*",
     "typescript": "^6.0.0",
     "vite-plus": "^1.8.0",
     "vitest": "^5.1.2"

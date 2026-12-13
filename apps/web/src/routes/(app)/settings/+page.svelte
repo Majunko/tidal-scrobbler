@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { KeyRound, ListMusic, Pencil, Save } from '@lucide/svelte';
+  import { Database, KeyRound, ListMusic, Pencil, Save } from '@lucide/svelte';
 
   interface Props {
     data: {
@@ -7,8 +7,16 @@
       playlistName: string | null;
       minLength: number;
       maxLength: number;
+      dbBackend: 'sqlite' | 'postgres';
+      backendSource: 'env' | 'bootstrap' | 'default';
+      databaseUrlConfigured: boolean;
     };
-    form: { error?: string; success?: string } | null;
+    form: {
+      error?: string;
+      success?: string;
+      database?: string;
+      databaseError?: string;
+    } | null;
   }
 
   let { data, form }: Props = $props();
@@ -37,6 +45,50 @@
       Change playlist
     </a>
   </div>
+</section>
+
+<section class="mt-6 rounded-xl border border-line bg-panel p-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h2 class="flex items-center gap-2 text-lg font-medium">
+        <Database size={18} class="text-accent" aria-hidden="true" />
+        Database
+      </h2>
+      <p class="mt-1 text-sm text-muted">
+        {data.dbBackend === 'postgres' ? 'PostgreSQL / Supabase' : 'SQLite'} · configured by
+        {data.backendSource === 'env'
+          ? 'the environment'
+          : data.backendSource === 'bootstrap'
+            ? 'the setup wizard'
+            : 'the default'}
+        {#if data.dbBackend === 'postgres' && !data.databaseUrlConfigured}
+          · <span class="text-amber-400">connection string missing</span>
+        {/if}
+      </p>
+    </div>
+    <form method="POST" action="?/testDatabase">
+      <button
+        type="submit"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm transition hover:border-accent/40 hover:text-slate-200"
+      >
+        Test connection
+      </button>
+    </form>
+  </div>
+
+  {#if form?.database}
+    <p class="mt-3 text-sm text-emerald-400" role="status">{form.database}</p>
+  {/if}
+  {#if form?.databaseError}
+    <p class="mt-3 text-sm text-red-400" role="alert">{form.databaseError}</p>
+  {/if}
+
+  <p class="mt-3 text-xs text-muted">
+    To move existing SQLite data to PostgreSQL, run
+    <code class="rounded bg-ink px-1 py-0.5 text-slate-300">pnpm migrate:postgres</code>
+    from the repository root, then set <code class="rounded bg-ink px-1 py-0.5 text-slate-300">DB_BACKEND=postgres</code>
+    and <code class="rounded bg-ink px-1 py-0.5 text-slate-300">DATABASE_URL</code>.
+  </p>
 </section>
 
 <section class="mt-6 rounded-xl border border-line bg-panel p-6">

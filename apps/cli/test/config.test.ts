@@ -44,6 +44,39 @@ describe('loadConfig', () => {
       loadConfig({ ...baseEnv, BEATPORT_USERNAME: 'u', BEATPORT_PASSWORD: 'p' }).beatport,
     ).toEqual({ username: 'u', password: 'p' });
   });
+
+  it('uses SQLite by default', () => {
+    const config = loadConfig(baseEnv);
+    expect(config.dbBackend).toBe('sqlite');
+    expect(config.databaseUrl).toBeNull();
+  });
+
+  it('switches to PostgreSQL when DB_BACKEND is set', () => {
+    const config = loadConfig({
+      ...baseEnv,
+      DB_BACKEND: 'postgres',
+      DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    });
+    expect(config.dbBackend).toBe('postgres');
+    expect(config.databaseUrl).toBe('postgresql://user:pass@localhost:5432/db');
+    expect(config.databasePath).toBe('scrobbles.db');
+  });
+
+  it('accepts the supabase alias and SUPABASE_DB_URL', () => {
+    const config = loadConfig({
+      ...baseEnv,
+      DB_BACKEND: 'supabase',
+      SUPABASE_DB_URL: 'postgresql://user:pass@localhost:6543/db',
+    });
+    expect(config.dbBackend).toBe('postgres');
+    expect(config.databaseUrl).toBe('postgresql://user:pass@localhost:6543/db');
+  });
+
+  it('requires a connection string for PostgreSQL', () => {
+    expect(() => loadConfig({ ...baseEnv, DB_BACKEND: 'postgres' })).toThrow(
+      /DATABASE_URL\/SUPABASE_DB_URL/,
+    );
+  });
 });
 
 describe('loadTidalCredentials', () => {

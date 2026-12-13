@@ -15,5 +15,11 @@ services:
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       DATA_DIR: /data
       SCROBBLE_DATABASE_NAME: /data/scrobbles.db
+      # Optional: switch to PostgreSQL/Supabase without changing the image.
+      # Leave empty to let the first-run/setup wizard choose the backend.
+      DB_BACKEND: ${DB_BACKEND:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL:-}
+      DATABASE_SSL: ${DATABASE_SSL:-}
       TZ: ${TZ:-UTC}
     restart: unless-stopped

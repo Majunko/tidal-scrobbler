@@ -1,12 +1,27 @@
 <script lang="ts">
-  import { KeyRound } from '@lucide/svelte';
+  import { Database, KeyRound } from '@lucide/svelte';
 
   interface Props {
-    data: { minLength: number; maxLength: number };
+    data: {
+      minLength: number;
+      maxLength: number;
+      backend: 'sqlite' | 'postgres';
+      backendLocked: boolean;
+      databaseUrlConfigured: boolean;
+      databaseSsl: string;
+    };
     form: { error?: string } | null;
   }
 
   let { data, form }: Props = $props();
+  let backend = $state<'sqlite' | 'postgres'>('sqlite');
+  let ssl = $state('require');
+
+  $effect.pre(() => {
+    // Follow the server's initial choice (and any form re-render).
+    backend = data.backend;
+    ssl = data.databaseSsl;
+  });
 </script>
 
 <svelte:head>
@@ -28,7 +43,85 @@
       </p>
     </div>
 
-    <form method="POST" class="mt-6 space-y-4">
+    <form method="POST" class="mt-6 space-y-5">
+      <fieldset>
+        <legend class="flex items-center gap-2 text-sm font-medium text-slate-200">
+          <Database size={16} class="text-accent" aria-hidden="true" />
+          Database
+        </legend>
+        <p class="mt-1 text-xs text-muted">
+          SQLite keeps everything in the data volume. PostgreSQL works with a self-hosted
+          server or a Supabase connection string and creates the tables automatically.
+        </p>
+
+        {#if data.backendLocked}
+          <input type="hidden" name="backend" value={data.backend} />
+          <p class="mt-3 rounded-lg border border-line bg-panel px-3 py-2 text-xs text-muted">
+            The backend is fixed by <code class="text-slate-300">DB_BACKEND</code> in the
+            environment. Change it there to switch.
+          </p>
+        {:else}
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <label
+              class="cursor-pointer rounded-lg border px-3 py-2 text-sm transition {backend === 'sqlite'
+                ? 'border-accent bg-accent/10 text-slate-100'
+                : 'border-line bg-panel text-muted hover:border-accent/40'}"
+            >
+              <input type="radio" name="backend" value="sqlite" bind:group={backend} class="sr-only" />
+              SQLite
+              <span class="mt-0.5 block text-xs text-muted">Local file, zero setup</span>
+            </label>
+            <label
+              class="cursor-pointer rounded-lg border px-3 py-2 text-sm transition {backend === 'postgres'
+                ? 'border-accent bg-accent/10 text-slate-100'
+                : 'border-line bg-panel text-muted hover:border-accent/40'}"
+            >
+              <input
+                type="radio"
+                name="backend"
+                value="postgres"
+                bind:group={backend}
+                class="sr-only"
+              />
+              PostgreSQL
+              <span class="mt-0.5 block text-xs text-muted">Self-hosted or Supabase</span>
+            </label>
+          </div>
+        {/if}
+
+        {#if backend === 'postgres'}
+          <label class="mt-4 block">
+            <span class="text-sm text-muted">Connection string</span>
+            <input
+              type="password"
+              name="databaseUrl"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder={data.databaseUrlConfigured
+                ? 'Configured — leave blank to keep it'
+                : 'postgresql://user:pass@host:5432/db'}
+              class="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 font-mono text-sm text-slate-100 outline-none focus:border-accent"
+            />
+            <span class="mt-1 block text-xs text-muted">
+              For Supabase use the pooler connection string (Connect → PostgreSQL → URI).
+            </span>
+          </label>
+
+          <label class="mt-3 block">
+            <span class="text-sm text-muted">TLS</span>
+            <select
+              name="ssl"
+              bind:value={ssl}
+              class="mt-1 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-slate-100 outline-none focus:border-accent"
+            >
+              <option value="require">Require</option>
+              <option value="verify-full">Verify full certificate</option>
+              <option value="disable">Disable (local server only)</option>
+            </select>
+          </label>
+        {/if}
+      </fieldset>
+
       <label class="block">
         <span class="text-sm text-muted">Setup token</span>
         <input

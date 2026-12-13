@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@lucide/svelte": "^1.90.0",
-    "@tidal/core": "workspace:*"
+    "@tidal/core": "workspace:*",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "^6.0.6",

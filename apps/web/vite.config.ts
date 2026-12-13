@@ -24,8 +24,10 @@ export default defineConfig({
   },
   // Bundle @tidal/core into the server output instead of leaving it external:
   // its `node:sqlite` import stays a Node builtin, and the runtime image needs
-  // no workspace symlinks. Simpler Docker, same behaviour.
+  // no workspace symlinks. Simpler Docker, same behaviour. `pg` stays external
+  // because it is a normal runtime dependency (and has optional native bits).
   ssr: {
     noExternal: ['@tidal/core'],
+    external: ['pg'],
   },
 });
