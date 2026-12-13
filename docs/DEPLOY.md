@@ -14,6 +14,11 @@ run**:
 2. Pega el token, elige una contraseña (mínimo 10 caracteres) y confirma.
 3. La contraseña se guarda como hash `scrypt` en SQLite; el token deja de usarse.
 
+Puedes cambiarla después en **Settings → Password**: pide la actual, guarda la
+nueva y rota `session.key`, así que el resto de navegadores queda desconectado.
+Si la instancia usa `AUTH_PASSWORD`, esa pantalla solo muestra un aviso, porque
+el hash de la base de datos se ignora.
+
 Quien complete esa pantalla se queda la instancia. No la expongas a internet
 antes de crear la contraseña; si necesitas hacerlo, define `SETUP_TOKEN` con un
 valor tuyo y arranca con `AUTH_PASSWORD` vacío.

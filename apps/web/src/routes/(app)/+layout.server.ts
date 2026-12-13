@@ -1,3 +1,4 @@
+import { hasStoredPassword } from '../../lib/server/account';
 import { loadWebConfig } from '../../lib/server/config';
 import { getDemoContext, getLiveStorage } from '../../lib/server/database';
 
@@ -7,7 +8,10 @@ export const load = async () => {
 
   return {
     mode: config.demoMode ? ('demo' as const) : ('live' as const),
-    authEnabled: Boolean(config.authPassword),
+    // The demo has no login; otherwise the password may come from the env or
+    // from the hash created on /first-run, and either one means "offer logout".
+    authEnabled:
+      !config.demoMode && (Boolean(config.authPassword) || (await hasStoredPassword(storage))),
     reviewCount: await storage.countImportItems('review'),
   };
 };

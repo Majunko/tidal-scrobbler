@@ -38,6 +38,18 @@ const loadSecret = (dataDir: string): Buffer => {
   return secret;
 };
 
+/**
+ * Replace the cookie-signing key. Every session token issued with the old key
+ * stops verifying, which is what a password change should do: other browsers
+ * are signed out, and the caller re-issues a fresh cookie for itself.
+ */
+export const rotateSessionKey = (dataDir: string): void => {
+  const secret = randomBytes(32);
+  mkdirSync(dataDir, { recursive: true });
+  writeFileSync(join(dataDir, 'session.key'), secret.toString('hex'), { mode: 0o600 });
+  secretCache.set(dataDir, secret);
+};
+
 const sign = (payload: string, secret: Buffer): string =>
   createHmac('sha256', secret).update(payload).digest('base64url');
 

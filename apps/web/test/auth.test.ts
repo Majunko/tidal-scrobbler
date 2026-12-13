@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import {
   SESSION_MAX_AGE,
   createSessionToken,
   hashPassword,
+  rotateSessionKey,
   verifyPassword,
   verifyPasswordHash,
   verifySessionToken,
@@ -102,5 +103,31 @@ describe('session tokens', () => {
     const first = createSessionToken(dataDir);
     const second = createSessionToken(dataDir);
     expect(first.split('.')[1]).toBe(second.split('.')[1]);
+  });
+});
+
+describe('rotateSessionKey', () => {
+  it('invalidates every token signed with the previous key', () => {
+    const token = createSessionToken(dataDir);
+    rotateSessionKey(dataDir);
+
+    expect(verifySessionToken(token, dataDir)).toBe(false);
+  });
+
+  it('keeps the instance usable with freshly issued tokens', () => {
+    rotateSessionKey(dataDir);
+    const token = createSessionToken(dataDir);
+
+    expect(verifySessionToken(token, dataDir)).toBe(true);
+  });
+
+  it('rewrites the key file, so the rotation survives a restart', () => {
+    createSessionToken(dataDir); // creates session.key on first use
+    const keyPath = join(dataDir, 'session.key');
+    const before = readFileSync(keyPath, 'utf8');
+
+    rotateSessionKey(dataDir);
+
+    expect(readFileSync(keyPath, 'utf8')).not.toBe(before);
   });
 });

@@ -63,7 +63,9 @@ docker compose up -d      # http://localhost:3000
 El primer arranque muestra una pantalla **first run**: pide un token (impreso en
 la consola o en `docker compose logs`) y la contraseña que quieras. Se guarda un
 hash `scrypt` en la base de datos; no hay contraseña en el entorno. Si prefieres
-fijarla desde fuera, `AUTH_PASSWORD` sigue funcionando y tiene prioridad.
+fijarla desde fuera, `AUTH_PASSWORD` sigue funcionando y tiene prioridad. La
+contraseña se puede cambiar luego en **Settings → Password**, que además cierra
+la sesión en los demás navegadores.
 
 Modo demo, con datos de ejemplo y sin tocar tu cuenta:
 
