@@ -17,6 +17,8 @@ export interface CleanupJobResult {
   duplicates: number;
   removed: number;
   survivors: number;
+  /** Review items dropped because the user has listened to the track. */
+  reviewDismissed: number;
   /** Removed tracks, grouped by name+artist, for the details panel. */
   tracks: CleanupTrackDetail[];
   /** True when the list was capped for transport size. */

@@ -106,6 +106,22 @@ describe('cleanup job', () => {
     await waitFor(first.id);
   });
 
+  it('drops review items whose track is already listened', async () => {
+    await storage.upsertTracks([{ name: 'Review test track', artist: 'Nobody' }]);
+    await storage.insertImportItems('batch-review', [
+      { line: 'Review test track - Nobody', status: 'review', candidates: '[]' },
+    ]);
+
+    const tidal = createDemoTidalClient({ latencyMs: 0 });
+    const job = startCleanup({ storage, tidal, playlistId: 'demo-playlist', history: null });
+    const final = await waitFor(job.id);
+    const result = final.result as import('../src/lib/job-types').CleanupJobResult;
+
+    expect(result.reviewDismissed).toBeGreaterThanOrEqual(1);
+    const review = await storage.getImportItems('review');
+    expect(review.some((item) => item.line === 'Review test track - Nobody')).toBe(false);
+  });
+
   it('records an error when Tidal fails', async () => {
     const tidal = createDemoTidalClient({ latencyMs: 0 });
     tidal.getPlaylistItems = async () => {

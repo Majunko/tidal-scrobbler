@@ -54,10 +54,14 @@
     if (running || job.status === 'error') return job.message;
 
     if (cleanupResult) {
+      const cleared =
+        cleanupResult.reviewDismissed > 0
+          ? ` ${cleanupResult.reviewDismissed} review item(s) dropped as listened.`
+          : '';
       if (cleanupResult.removed === 0) {
-        return `Nothing to remove — ${cleanupResult.survivors} track(s) stay as they are.`;
+        return `Nothing to remove — ${cleanupResult.survivors} track(s) stay as they are.${cleared}`;
       }
-      return `Removed ${cleanupResult.removed} track(s). ${cleanupResult.survivors} still on the playlist.`;
+      return `Removed ${cleanupResult.removed} track(s). ${cleanupResult.survivors} still on the playlist.${cleared}`;
     }
 
     if (importResult) {
@@ -78,7 +82,8 @@
       cleanupResult &&
         (cleanupResult.removed > 0 ||
           cleanupResult.listened > 0 ||
-          cleanupResult.duplicates > 0),
+          cleanupResult.duplicates > 0 ||
+          cleanupResult.reviewDismissed > 0),
     ),
   );
 
@@ -151,6 +156,12 @@
         <div><dt class="text-muted">Duplicates</dt><dd class="tabular-nums">{cleanupResult.duplicates}</dd></div>
         <div><dt class="text-muted">Removed</dt><dd class="tabular-nums">{cleanupResult.removed}</dd></div>
         <div><dt class="text-muted">Still on playlist</dt><dd class="tabular-nums">{cleanupResult.survivors}</dd></div>
+        {#if cleanupResult.reviewDismissed > 0}
+          <div>
+            <dt class="text-muted">Review cleared</dt>
+            <dd class="tabular-nums">{cleanupResult.reviewDismissed}</dd>
+          </div>
+        {/if}
       </dl>
     {/if}
 

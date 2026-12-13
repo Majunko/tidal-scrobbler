@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createSqliteStorage, type Storage, type TidalPort } from '@tidal/core';
-import { dismissImportItem, resolveImportItem } from '../src/lib/server/review';
+import {
+  dismissImportItem,
+  dismissListenedReviewItems,
+  resolveImportItem,
+} from '../src/lib/server/review';
 
 let storage: Storage;
 let added: string[];
@@ -76,5 +80,46 @@ describe('dismissImportItem', () => {
     expect(added).toEqual([]);
     expect(await storage.countImportItems('dismissed')).toBe(1);
     expect(await storage.countImportItems('review')).toBe(0);
+  });
+});
+
+describe('dismissListenedReviewItems', () => {
+  const candidate = (fullTitle: string, artists: string[]) =>
+    JSON.stringify([{ id: 'x', fullTitle, artists, titleOk: true, artistOk: true }]);
+
+  it('dismisses items matched through the line or through a candidate', async () => {
+    await storage.insertImportItems('batch-2', [
+      { line: 'Grey - Kölsch', status: 'review', candidates: '[]' },
+      {
+        line: 'Source only - Someone',
+        status: 'review',
+        candidates: candidate('Sinner (Mathame Remix)', ['Monolink']),
+      },
+      { line: 'Nope - Nobody', status: 'review', candidates: '[]' },
+    ]);
+
+    const dismissed = await dismissListenedReviewItems(storage, [
+      { name: 'Grey', artist: 'Kölsch' },
+      { name: 'Sinner (Mathame Remix)', artist: 'Monolink' },
+    ]);
+
+    expect(dismissed).toBe(2);
+    expect(await storage.countImportItems('dismissed')).toBe(2);
+    expect(await storage.countImportItems('review')).toBe(1);
+  });
+
+  it('keeps the queue untouched without history', async () => {
+    await seedItem();
+
+    expect(await dismissListenedReviewItems(storage, [])).toBe(0);
+    expect(await storage.countImportItems('review')).toBe(1);
+  });
+
+  it('ignores malformed candidate JSON instead of throwing', async () => {
+    await storage.insertImportItems('batch-3', [
+      { line: 'Grey - Kölsch', status: 'review', candidates: 'not json' },
+    ]);
+
+    expect(await dismissListenedReviewItems(storage, [{ name: 'Grey', artist: 'Kölsch' }])).toBe(1);
   });
 });

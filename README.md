@@ -71,7 +71,8 @@ Beatport top-100: abre **Beatport** en el menú, guarda tu login de Beatport
 (usuario y contraseña, cifrados en la base de datos) y pega una o varias URLs
 `/genre/<nombre>/<id>/top-100`. Se descargan, se deduplican y se omiten las que
 ya escuchaste o ya están en la playlist; el resto pasa por la misma búsqueda en
-Tidal y cola de revisión que un import manual.
+Tidal y cola de revisión que un import manual. Al ejecutar **Clean playlist**,
+los items de Review cuyo tema ya esté en el historial se descartan solos.
 
 Iconos: el web usa [`@lucide/svelte`](https://lucide.dev). Importa el icono
 suelto (`import { Settings } from '@lucide/svelte'`), nunca el namespace, y

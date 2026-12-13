@@ -21,6 +21,7 @@ import {
   type TidalPort,
 } from '@tidal/core';
 import type { BeatportJobResult, CleanupTrackDetail } from '../job-types';
+import { dismissListenedReviewItems } from './review';
 import { dashboardStats } from './stats';
 
 export type JobKind = 'cleanup' | 'import' | 'beatport';
@@ -43,6 +44,8 @@ export interface CleanupJobResult {
   duplicates: number;
   removed: number;
   survivors: number;
+  /** Review items dropped because the user has listened to the track. */
+  reviewDismissed: number;
 }
 
 export interface ImportJobResult {
@@ -234,6 +237,7 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
     }));
 
     set({ phase: 'matching', message: 'Matching against your history…' });
+    const reviewDismissed = await dismissListenedReviewItems(storage, library);
     const plan = planCleanup(playlist, library);
 
     // Group removed positions by track so the UI can show one row per song,
@@ -291,6 +295,7 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
       duplicates: plan.duplicates.length,
       removed,
       survivors: plan.survivors.length,
+      reviewDismissed,
       tracks,
       tracksTruncated: allTracks.length > tracks.length,
     };
