@@ -60,10 +60,9 @@ export const POSTGRES_SCHEMA_STATEMENTS: readonly string[] = [
      name text NOT NULL,
      date timestamptz NOT NULL,
      artist_normalized text NOT NULL,
-     name_normalized text NOT NULL
+     name_normalized text NOT NULL,
+     UNIQUE (artist_normalized, name_normalized)
    )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS uq_tracks_normalized
-     ON tracks (artist_normalized, name_normalized)`,
   `CREATE INDEX IF NOT EXISTS idx_tracks_date ON tracks (date DESC)`,
   `CREATE TABLE IF NOT EXISTS cursors (
      source text PRIMARY KEY,
