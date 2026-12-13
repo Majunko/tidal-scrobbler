@@ -1,30 +1,30 @@
 # tidal-scrobbler
 
-Versión web self-hosted de [`tidal_scrobbler_cli`](../tidal_scrobbler_cli), más el
-CLI original migrado sobre el mismo núcleo.
+Self-hosted web version of [`tidal_scrobbler_cli`](../tidal_scrobbler_cli), plus
+the original CLI migrated onto the same core.
 
-Limpia tu playlist de Tidal con tu historial real de Last.fm / ListenBrainz y
-deja en una cola de revisión los tracks ambiguos.
+Clean your Tidal playlist using your real Last.fm / ListenBrainz history and
+leave ambiguous tracks in a review queue.
 
-> Uso personal y **no comercial**. Requiere que crees tu propia aplicación en
-> [developer.tidal.com](https://developer.tidal.com). No está afiliado a TIDAL.
+> Personal, **non-commercial** use. You need to create your own app at
+> [developer.tidal.com](https://developer.tidal.com). Not affiliated with TIDAL.
 
-## Estructura
+## Structure
 
 ```
-packages/core   Lógica pura: matching, Tidal (puerto real + falso), SQLite/PostgreSQL, fixtures
-apps/cli        El CLI, sobre @tidal/core
+packages/core   Pure logic: matching, Tidal (real + fake port), SQLite/PostgreSQL, fixtures
+apps/cli        The CLI, on top of @tidal/core
 apps/web        SvelteKit 3 + adapter-node
 ```
 
 ## Toolchain
 
-- **pnpm 12** como gestor de paquetes (workspaces)
-- **Vite+ (`vp`)** para dev, build, test, lint, format y tareas
+- **pnpm 12** as the package manager (workspaces)
+- **Vite+ (`vp`)** for dev, build, test, lint, format and tasks
 - **Svelte 5** + **SvelteKit 3** + **Tailwind 4**
-- **TypeScript 6** (SvelteKit necesita el compilador JS; TS 7 es el nativo)
+- **TypeScript 6** (SvelteKit needs the JS compiler; TS 7 is the native one)
 
-## Instalación
+## Installation
 
 ```bash
 corepack enable
@@ -34,8 +34,8 @@ vp test
 vp check
 ```
 
-La suite de Postgres es opt-in: define `TEST_DATABASE_URL` con una base de
-pruebas y se ejecuta junto al resto.
+The Postgres suite is opt-in: set `TEST_DATABASE_URL` to a test database and it
+runs with the rest.
 
 ```bash
 TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/tidal_test pnpm test
@@ -45,118 +45,120 @@ TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/tidal_test pnpm test
 
 ```bash
 cd apps/cli
-cp .env.example .env      # rellena TIDAL_CLIENT_ID/SECRET y el historial
-pnpm oauth                # autoriza Tidal y guarda los tokens en .env
-pnpm check                # valida la configuración y prueba la base de datos
-pnpm start                # importa historial y limpia la playlist
+cp .env.example .env      # fill in TIDAL_CLIENT_ID/SECRET and the history source
+pnpm oauth                # authorize Tidal and save the tokens in .env
+pnpm check                # validate the configuration and test the database
+pnpm start                # import history and clean the playlist
 ```
 
-Comandos opcionales:
+Optional commands:
 
 ```bash
-pnpm migrate              # añade beatport_pending.txt a la playlist
+pnpm migrate              # add beatport_pending.txt to the playlist
 pnpm migrate -- --dry-run
-pnpm beatport             # top-100 de Beatport -> beatport_pending.txt
+pnpm beatport             # Beatport top-100 -> beatport_pending.txt
 ```
 
-El CLI usa el mismo `DB_BACKEND`/`DATABASE_URL` que la web. Con
-`DB_BACKEND=supabase` comparte la base con la web; con `sqlite` (por defecto)
-trabaja sobre el archivo local.
+The CLI uses the same `DB_BACKEND`/`DATABASE_URL` as the web app. With
+`DB_BACKEND=supabase` it shares the database with the web app; with `sqlite`
+(default) it works on the local file.
 
-## Bases de datos
+## Databases
 
-SQLite es el valor por defecto y no requiere nada:
+SQLite is the default and requires nothing:
 
 ```env
 DB_BACKEND=sqlite
 SCROBBLE_DATABASE_NAME=./data/scrobbles.db
 ```
 
-Para PostgreSQL self-hosted o Supabase, usa una cadena de conexión normal:
+For self-hosted PostgreSQL or Supabase, use a normal connection string:
 
 ```env
-DB_BACKEND=postgres        # 'supabase' es un alias
+DB_BACKEND=postgres        # 'supabase' is an alias
 DATABASE_URL=postgresql://user:pass@host:5432/db?sslmode=require
-# o, para Supabase:
+# or, for Supabase:
 SUPABASE_DB_URL=postgresql://postgres.<ref>:<pass>@...pooler.supabase.com:5432/postgres
 DATABASE_SSL=require       # require | verify-full | disable
 ```
 
-El esquema se crea solo en el primer arranque (`ensureSchema`). El wizard web
-guarda la elección en `data/bootstrap.json` (cambiable con `DB_BOOTSTRAP_FILE`);
-`DB_BACKEND` en el entorno tiene prioridad. También puedes probar la conexión
-desde **Settings → Database**. Para mover datos existentes de SQLite a PostgreSQL:
+The schema is created automatically on first boot (`ensureSchema`). The web
+wizard persists the choice in `data/bootstrap.json` (configurable with
+`DB_BOOTSTRAP_FILE`); `DB_BACKEND` in the environment takes precedence. You can
+also test the connection from **Settings → Database**. To move existing SQLite
+data to PostgreSQL:
 
 ```bash
 SCROBBLE_DATABASE_NAME=./data/scrobbles.db \
 DATABASE_URL=postgresql://... \
 pnpm migrate:postgres -- --dry-run
 
-# sin --dry-run para escribirlos
+# drop --dry-run to write the rows
 ```
 
-La migración copia `tracks`, `cursors`, `config`, `secrets` e `import_items`.
-Los `secrets` viajan como ciphertext: necesitas el mismo `data/secret.key` para
-leerlos. El CLI viejo (`../tidal_scrobbler_cli`) mantiene su propia base y su
-adaptador REST; no comparte tablas con esta.
+The migration copies `tracks`, `cursors`, `config`, `secrets` and `import_items`.
+`secrets` are copied as ciphertext: you need the same `data/secret.key` to read
+them. The old CLI (`../tidal_scrobbler_cli`) keeps its own database and REST
+adapter; it does not share tables with this one.
 
 ## Web
 
 ```bash
-pnpm dev                  # desarrollo en http://localhost:3000
-# o producción:
+pnpm dev                  # development at http://localhost:3000
+# or production:
 docker compose up -d      # http://localhost:3000
 ```
 
-El primer arranque muestra una pantalla **first run**: primero eliges SQLite o
-PostgreSQL (con test de conexión y creación del esquema), y luego pides el token
-(impreso en la consola o en `docker compose logs`) y la contraseña que quieras.
-Se guarda un hash `scrypt` en la base de datos; no hay contraseña en el entorno.
-Si prefieres fijarla desde fuera, `AUTH_PASSWORD` sigue funcionando y tiene
-prioridad. La contraseña se puede cambiar luego en **Settings → Password**, que
-además cierra la sesión en los demás navegadores.
+On first boot a **first run** screen appears: first choose SQLite or PostgreSQL
+(with a connection test and schema creation), then enter the token (printed in
+the console or `docker compose logs`) and the password you want. A `scrypt` hash
+is stored in the database; there is no password in the environment. If you prefer
+to set it from outside, `AUTH_PASSWORD` still works and takes precedence. You can
+change the password later in **Settings → Password**, which also signs out the
+other browsers.
 
-Beatport top-100: abre **Beatport** en el menú, guarda tu login de Beatport
-(usuario y contraseña, cifrados en la base de datos) y pega una o varias URLs
-`/genre/<nombre>/<id>/top-100`. Se descargan, se deduplican y se omiten las que
-ya escuchaste o ya están en la playlist; el resto pasa por la misma búsqueda en
-Tidal y cola de revisión que un import manual. Al ejecutar **Clean playlist**,
-los items de Review cuyo tema ya esté en el historial se descartan solos.
+Beatport top-100: open **Beatport** in the menu, save your Beatport login
+(username and password, encrypted in the database) and paste one or more
+`/genre/<name>/<id>/top-100` URLs. They are downloaded, deduplicated, and tracks
+you already listened to or that are already on the playlist are skipped; the rest
+go through the same Tidal search and review queue as a manual import. When you run
+**Clean playlist**, Review items whose track is already in your history are
+dropped automatically.
 
-Iconos: el web usa [`@lucide/svelte`](https://lucide.dev). Importa el icono
-suelto (`import { Settings } from '@lucide/svelte'`), nunca el namespace, y
-marca el SVG decorativo con `aria-hidden="true"`; el nombre accesible va en el
-botón o enlace.
+Icons: the web app uses [`@lucide/svelte`](https://lucide.dev). Import the
+individual icon (`import { Settings } from '@lucide/svelte'`), never the
+namespace, and mark decorative SVGs with `aria-hidden="true"`; the accessible
+name goes on the button or link.
 
-Modo demo, con datos de ejemplo y sin tocar tu cuenta:
+Demo mode, with sample data and without touching your account:
 
 ```bash
 docker compose -f docker-compose.demo.yml up -d
 ```
 
-## Estado
+## Status
 
-| Fase                                                | Estado |
-| --------------------------------------------------- | ------ |
-| 1. core/matching                                    | ✅     |
-| 2. core/storage + seed demo                         | ✅     |
-| 3. core/tidal (puerto, cliente real y falso, OAuth) | ✅     |
-| 4. CLI sobre el core                                | ✅     |
-| 5. SvelteKit + Docker + modo demo                   | ✅     |
-| 6. Wizard + OAuth en la web                         | ✅     |
-| 7. Jobs + SSE + dashboard                           | ✅     |
-| 8. Import + cola de revisión                        | ✅     |
+| Phase                                             | Status |
+| ------------------------------------------------- | ------ |
+| 1. core/matching                                  | ✅     |
+| 2. core/storage + demo seed                       | ✅     |
+| 3. core/tidal (port, real and fake client, OAuth) | ✅     |
+| 4. CLI on top of the core                         | ✅     |
+| 5. SvelteKit + Docker + demo mode                 | ✅     |
+| 6. Web wizard + OAuth                             | ✅     |
+| 7. Jobs + SSE + dashboard                         | ✅     |
+| 8. Import + review queue                          | ✅     |
 
-Plan completo: `~/.opencode/plan/tidal-web-plan.md`
+Full plan: `~/.opencode/plan/tidal-web-plan.md`
 
-## Diferencias con el CLI original
+## Differences from the original CLI
 
-- La limpieza borra **todas** las ocurrencias de un track escuchado o duplicado
-  en una sola pasada. El original deduplicaba por id de track y necesitaba
-  varias ejecuciones.
-- El wizard interactivo del original lo sustituyen el first-run web y las
-  variables `DB_BACKEND`/`DATABASE_URL` del CLI.
-- `migrate-to-supabase` se sustituye por `pnpm migrate:postgres`, que copia
-  también `config`, `secrets` e `import_items` además de tracks y cursores.
-- El CLI viejo sigue usando Supabase REST y su propia base; esta instalación usa
-  el protocolo de PostgreSQL y puede compartir base entre web y `apps/cli`.
+- Cleanup removes **all** occurrences of a listened or duplicate track in one
+  pass. The original deduplicated by track id and needed several runs.
+- The original interactive wizard is replaced by the web first-run screen and
+  the CLI's `DB_BACKEND`/`DATABASE_URL` variables.
+- `migrate-to-supabase` is replaced by `pnpm migrate:postgres`, which also copies
+  `config`, `secrets` and `import_items` in addition to tracks and cursors.
+- The old CLI still uses Supabase REST and its own database; this installation
+  uses the PostgreSQL protocol and can share a database between the web app and
+  `apps/cli`.

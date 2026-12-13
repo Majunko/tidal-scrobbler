@@ -1,110 +1,109 @@
-# Despliegue
+# Deployment
 
-## Docker (recomendado)
+## Docker (recommended)
 
 ```bash
 docker compose up -d
 ```
 
-Abre <http://localhost:3000>. El primer arranque muestra la pantalla **first
-run**:
+Open <http://localhost:3000>. On first boot the **first run** screen appears:
 
-1. Elige SQLite (por defecto) o PostgreSQL. Si eliges PostgreSQL, pega la
-   cadena de conexión y la app prueba la conexión y crea el esquema.
-2. `docker compose logs app` imprime el setup token.
-3. Pega el token, elige una contraseña (mínimo 10 caracteres) y confirma.
-4. La contraseña se guarda como hash `scrypt` en la base elegida; el token deja
-   de usarse.
+1. Choose SQLite (default) or PostgreSQL. If you choose PostgreSQL, paste the
+   connection string; the app tests the connection and creates the schema.
+2. `docker compose logs app` prints the setup token.
+3. Paste the token, choose a password (at least 10 characters), and confirm.
+4. The password is stored as a `scrypt` hash in the chosen database; the token
+   is no longer used.
 
-La elección se persiste en `data/bootstrap.json` (modo `0600`). Si defines
-`DB_BACKEND` en el entorno, tiene prioridad sobre ese archivo.
+The choice is persisted in `data/bootstrap.json` (mode `0600`). If you set
+`DB_BACKEND` in the environment, it takes precedence over that file.
 
-Puedes cambiarla después en **Settings → Password**: pide la actual, guarda la
-nueva y rota `session.key`, así que el resto de navegadores queda desconectado.
-Si la instancia usa `AUTH_PASSWORD`, esa pantalla solo muestra un aviso, porque
-el hash de la base de datos se ignora.
+You can change the password later in **Settings → Password**: it asks for the
+current one, saves the new one, and rotates `session.key`, so the other browsers
+are signed out. If the instance uses `AUTH_PASSWORD`, that screen only shows a
+notice, because the database hash is ignored.
 
-Quien complete esa pantalla se queda la instancia. No la expongas a internet
-antes de crear la contraseña; si necesitas hacerlo, define `SETUP_TOKEN` con un
-valor tuyo y arranca con `AUTH_PASSWORD` vacío.
+Whoever completes that screen owns the instance. Do not expose it to the internet
+before creating the password; if you need to, set `SETUP_TOKEN` to your own value
+and start with an empty `AUTH_PASSWORD`.
 
-`AUTH_PASSWORD` sigue siendo válida y tiene prioridad sobre el hash guardado:
-si la defines, no aparece la pantalla de first run.
+`AUTH_PASSWORD` is still valid and takes precedence over the stored hash: if you
+set it, the first-run screen does not appear.
 
-### Por qué escucha solo en localhost
+### Why it only listens on localhost
 
-`docker-compose.yml` mapea `127.0.0.1:3000:3000`. La app borra tracks de una
-cuenta real, así que no queda expuesta a la red local por defecto. Si quieres
-acceder desde otro dispositivo, cambia a `3000:3000` y asegúrate de que hay una
-contraseña configurada.
+`docker-compose.yml` maps `127.0.0.1:3000:3000`. The app removes tracks from a
+real account, so it is not exposed to the local network by default. If you want
+to access it from another device, change it to `3000:3000` and make sure a
+password is configured.
 
-## PostgreSQL / Supabase (opcional)
+## PostgreSQL / Supabase (optional)
 
-SQLite sigue siendo el valor por defecto. Para usar PostgreSQL self-hosted o
-Supabase, define en el entorno del contenedor:
+SQLite is still the default. To use self-hosted PostgreSQL or Supabase, set the
+following in the container environment:
 
 ```yaml
 environment:
   DB_BACKEND: postgres
   DATABASE_URL: postgresql://user:pass@host:5432/db
   DATABASE_SSL: require # require | verify-full | disable
-  # Para Supabase también puedes usar:
+  # For Supabase you can also use:
   # SUPABASE_DB_URL: postgresql://postgres.<ref>:<pass>@...pooler.supabase.com:5432/postgres
 ```
 
-- El esquema se crea solo en el primer arranque: `tracks`, `cursors`, `config`,
-  `secrets` e `import_items`. Puedes probar la conexión desde **Settings →
-  Database**.
-- En Supabase usa la cadena del **pooler** (Connect → PostgreSQL → URI). El rol
-  `postgres` puede crear tablas; un rol restringido necesita permisos DDL.
-- `DATABASE_URL` incluye la contraseña: trátala como un secreto y no la expongas
-  al navegador.
-- La web y `apps/cli` pueden compartir esta base; el CLI viejo
-  (`tidal_scrobbler_cli`) mantiene la suya y no debe apuntar aquí.
-- Para mover datos existentes: `pnpm migrate:postgres` (ver README). Los
-  `secrets` cifrados requieren el mismo `data/secret.key`.
+- The schema is created automatically on first boot: `tracks`, `cursors`,
+  `config`, `secrets` and `import_items`. You can test the connection from
+  **Settings → Database**.
+- On Supabase use the **pooler** connection string (Connect → PostgreSQL → URI).
+  The `postgres` role can create tables; a restricted role needs DDL permissions.
+- `DATABASE_URL` includes the password: treat it as a secret and do not expose it
+  to the browser.
+- The web app and `apps/cli` can share this database; the old CLI
+  (`tidal_scrobbler_cli`) keeps its own and must not point here.
+- To move existing data: `pnpm migrate:postgres` (see README). Encrypted
+  `secrets` require the same `data/secret.key`.
 
-## Desarrollo remoto (túnel SSH)
+## Remote development (SSH tunnel)
 
-El dev server escucha en `127.0.0.1:3000` (fijado en `apps/web/vite.config.ts`,
-con `strictPort`). Así coincide con el redirect URI que registras en Tidal y con
-el `ORIGIN` por defecto.
+The dev server listens on `127.0.0.1:3000` (set in `apps/web/vite.config.ts`
+with `strictPort`). This matches the redirect URI you register in Tidal and the
+default `ORIGIN`.
 
-Si desarrollas en un servidor y abres el navegador desde tu PC:
+If you develop on a server and open the browser from your PC:
 
-1. Crea el túnel **local 3000 → `127.0.0.1:3000`** del servidor.
-   Usa `127.0.0.1` como destino, no `localhost`: el dev server solo escucha en
-   IPv4 y `localhost` puede resolverse a `::1`.
-2. Abre `http://localhost:3000` en tu navegador.
-3. En la app de Tidal, el redirect URI debe ser exactamente el que muestra el
+1. Create a **local 3000 → `127.0.0.1:3000`** tunnel to the server.
+   Use `127.0.0.1` as the destination, not `localhost`: the dev server only
+   listens on IPv4 and `localhost` may resolve to `::1`.
+2. Open `http://localhost:3000` in your browser.
+3. In the Tidal app, the redirect URI must exactly match the one shown by the
    wizard: `http://localhost:3000/callback`.
-4. No pongas `ORIGIN` con la IP del servidor: el callback lo abre _tu_ navegador,
-   así que tiene que ser `http://localhost:3000`.
+4. Do not set `ORIGIN` to the server IP: the callback is opened by _your_
+   browser, so it must be `http://localhost:3000`.
 
-Si el túnel devuelve "connection reset", normalmente no hay nada escuchando en
-el puerto de destino:
+If the tunnel returns "connection reset", there is usually nothing listening on
+the destination port:
 
 ```bash
-ss -ltnp | grep 3000        # debe mostrar 127.0.0.1:3000
+ss -ltnp | grep 3000        # must show 127.0.0.1:3000
 ```
 
-## Variables de entorno
+## Environment variables
 
-| Variable                 | Por defecto                | Notas                                                               |
-| ------------------------ | -------------------------- | ------------------------------------------------------------------- |
-| `AUTH_PASSWORD`          | —                          | Opcional; si se define, tiene prioridad y no hay first run          |
-| `SETUP_TOKEN`            | aleatorio                  | Token de la pantalla inicial; por defecto se imprime en el log      |
-| `ORIGIN`                 | `http://localhost:3000`    | Obligatoria con `adapter-node` para el chequeo CSRF de formularios  |
-| `DATA_DIR`               | `./data`                   | Volumen con claves, `bootstrap.json` y el SQLite local              |
-| `DB_BACKEND`             | `sqlite`                   | `sqlite`, `postgres` o `supabase` (alias de postgres)               |
-| `DATABASE_URL`           | —                          | Cadena de PostgreSQL; requerida con `postgres`/`supabase`           |
-| `SUPABASE_DB_URL`        | —                          | Alias de `DATABASE_URL` para usuarios de Supabase                   |
-| `DATABASE_SSL`           | —                          | `require` (cifra sin validar cert), `verify-full` o `disable`       |
-| `DB_BOOTSTRAP_FILE`      | `$DATA_DIR/bootstrap.json` | Dónde persiste el wizard la elección de backend                     |
-| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db`   | Ruta del SQLite (solo backend `sqlite`)                             |
-| `DEMO_MODE`              | `off`                      | `seeded` usa una BD en memoria con datos de ejemplo                 |
-| `BEATPORT_API_CLIENT_ID` | —                          | Opcional; si falta, se scrapea de la web de Beatport                |
-| `TZ`                     | `UTC`                      | Zona horaria del proceso; la UI muestra la hora local del navegador |
+| Variable                 | Default                    | Notes                                                                 |
+| ------------------------ | -------------------------- | --------------------------------------------------------------------- |
+| `AUTH_PASSWORD`          | —                          | Optional; if set, it takes precedence and there is no first run       |
+| `SETUP_TOKEN`            | random                     | First-run token; by default it is printed in the log                  |
+| `ORIGIN`                 | `http://localhost:3000`    | Required with `adapter-node` for the form CSRF check                  |
+| `DATA_DIR`               | `./data`                   | Volume with keys, `bootstrap.json` and the local SQLite file          |
+| `DB_BACKEND`             | `sqlite`                   | `sqlite`, `postgres` or `supabase` (postgres alias)                   |
+| `DATABASE_URL`           | —                          | PostgreSQL connection string; required with `postgres`/`supabase`     |
+| `SUPABASE_DB_URL`        | —                          | `DATABASE_URL` alias for Supabase users                               |
+| `DATABASE_SSL`           | —                          | `require` (encrypt without cert validation), `verify-full`, `disable` |
+| `DB_BOOTSTRAP_FILE`      | `$DATA_DIR/bootstrap.json` | Where the wizard persists the backend choice                          |
+| `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db`   | SQLite path (only for the `sqlite` backend)                           |
+| `DEMO_MODE`              | `off`                      | `seeded` uses an in-memory database with sample data                  |
+| `BEATPORT_API_CLIENT_ID` | —                          | Optional; if missing, Beatport is scraped from the web                |
+| `TZ`                     | `UTC`                      | Process time zone; the UI shows the browser's local time              |
 
 ## Demo
 
@@ -112,32 +111,32 @@ ss -ltnp | grep 3000        # debe mostrar 127.0.0.1:3000
 docker compose -f docker-compose.demo.yml up -d
 ```
 
-Sin volumen y sin credenciales: cada reinicio vuelve al estado inicial y no se
-toca ninguna cuenta de Tidal.
+No volume and no credentials: every restart returns to the initial state and no
+Tidal account is touched.
 
 ## Backup
 
-Con SQLite, todo el estado vive en `./data`:
+With SQLite, all the state lives in `./data`:
 
 ```bash
 tar czf tidal-backup.tgz data/
 ```
 
-Con PostgreSQL/Supabase, la base de datos se respalda desde el servidor o el
-panel de Supabase. Sigue respaldando `./data` porque contiene:
+With PostgreSQL/Supabase, back up the database from the server or the Supabase
+panel. Keep backing up `./data` because it contains:
 
-- `session.key`: si se pierde, solo hay que volver a iniciar sesión.
-- `secret.key`: sin él, los secretos cifrados en la base (tokens de Tidal, API
-  keys) son ilegibles y hay que reautorizar.
-- `bootstrap.json`: la elección de backend del wizard. Si elegiste PostgreSQL,
-  también contiene la cadena de conexión (con contraseña), por eso el archivo
-  se crea con permisos `0600`.
+- `session.key`: if lost, you only need to sign in again.
+- `secret.key`: without it, the encrypted secrets in the database (Tidal tokens,
+  API keys) cannot be read and you have to re-authorize.
+- `bootstrap.json`: the wizard's backend choice. If you chose PostgreSQL, it also
+  contains the connection string (with password), which is why the file is
+  created with `0600` permissions.
 
-Si pierdes la base de datos, tendrás que reimportar el historial.
+If you lose the database, you will have to re-import the history.
 
-## Notas
+## Notes
 
-- El redirect URI de Tidal debe coincidir exactamente con el que uses en el
-  wizard (por defecto `http://localhost:3000/callback`). Tidal solo exime de
-  HTTPS a `localhost`; para un dominio real necesitas HTTPS.
-- `node:sqlite` requiere Node ≥ 22.5; la imagen usa Node 22 LTS.
+- The Tidal redirect URI must exactly match the one used by the wizard (by
+  default `http://localhost:3000/callback`). Tidal only exempts `localhost` from
+  HTTPS; a real domain needs HTTPS.
+- `node:sqlite` requires Node ≥ 22.5; the image uses Node 22 LTS.
