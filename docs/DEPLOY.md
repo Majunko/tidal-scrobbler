@@ -67,6 +67,7 @@ ss -ltnp | grep 3000        # debe mostrar 127.0.0.1:3000
 | `DATA_DIR`               | `./data`                 | Volumen con la base de datos y la clave de sesión                   |
 | `SCROBBLE_DATABASE_NAME` | `$DATA_DIR/scrobbles.db` | Ruta del SQLite                                                     |
 | `DEMO_MODE`              | `off`                    | `seeded` usa una BD en memoria con datos de ejemplo                 |
+| `BEATPORT_API_CLIENT_ID` | —                        | Opcional; si falta, se scrapea de la web de Beatport                |
 | `TZ`                     | `UTC`                    | Zona horaria del proceso; la UI muestra la hora local del navegador |
 
 ## Demo

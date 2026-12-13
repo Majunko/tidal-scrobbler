@@ -1,27 +1,34 @@
 import { randomUUID } from 'node:crypto';
 import {
+  beatportLine,
   chunkArray,
   classifyLines,
+  dedupeBeatportTracks,
+  filterBeatportTracks,
+  genreIdFromUrl,
   importHistory,
   joinArtists,
   normalizeArtist,
   normalizeTitleKey,
   planCleanup,
   sortArtistString,
+  type BeatportClient,
+  type BeatportTrack,
   type HistorySourceConfig,
   type ParsedTrackLine,
   type PlaylistSong,
   type Storage,
   type TidalPort,
 } from '@tidal/core';
-import type { CleanupTrackDetail } from '../job-types';
+import type { BeatportJobResult, CleanupTrackDetail } from '../job-types';
 import { dashboardStats } from './stats';
 
-export type JobKind = 'cleanup' | 'import';
+export type JobKind = 'cleanup' | 'import' | 'beatport';
 export type JobStatus = 'running' | 'done' | 'error';
 
 export type JobPhase =
   | 'starting'
+  | 'fetching'
   | 'import'
   | 'searching'
   | 'playlist'
@@ -47,7 +54,7 @@ export interface ImportJobResult {
   alreadyPresent: number;
 }
 
-export type JobResult = CleanupJobResult | ImportJobResult;
+export type JobResult = CleanupJobResult | ImportJobResult | BeatportJobResult;
 
 export interface JobSnapshot {
   id: string;
@@ -165,6 +172,26 @@ const startJob = (
   return snapshot;
 };
 
+/**
+ * Resolve playlist positions to `{ name, artist }`. Shared by cleanup (to match
+ * the history) and the Beatport import (to skip tracks already on the list).
+ */
+const loadPlaylistSongs = async (tidal: TidalPort, playlistId: string): Promise<PlaylistSong[]> => {
+  const items = await tidal.getPlaylistItems(playlistId);
+  const details = await tidal.getTracks([...new Set(items.map((item) => item.id))]);
+  const byId = new Map(details.map((track) => [track.id, track]));
+
+  return items.map((item) => {
+    const detail = byId.get(item.id);
+    return {
+      id: item.id,
+      itemId: item.itemId,
+      name: detail?.fullTitle ?? '',
+      artist: detail ? joinArtists(detail.artists) : '',
+    };
+  });
+};
+
 export interface StartCleanupOptions {
   storage: Storage;
   tidal: TidalPort;
@@ -196,21 +223,9 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
     }
 
     set({ phase: 'playlist', message: 'Fetching playlist…', done: 0, total: null });
-    const items = await tidal.getPlaylistItems(playlistId);
-    set({ total: items.length, message: `Playlist: ${items.length} item(s)` });
-
-    const details = await tidal.getTracks([...new Set(items.map((item) => item.id))]);
-    const byId = new Map(details.map((track) => [track.id, track]));
-    const playlist: PlaylistSong[] = items.map((item) => {
-      const detail = byId.get(item.id);
-      return {
-        id: item.id,
-        itemId: item.itemId,
-        name: detail?.fullTitle ?? '',
-        artist: detail ? joinArtists(detail.artists) : '',
-      };
-    });
-    set({ done: items.length, message: 'Playlist loaded' });
+    const playlist = await loadPlaylistSongs(tidal, playlistId);
+    set({ total: playlist.length, message: `Playlist: ${playlist.length} item(s)` });
+    set({ done: playlist.length, message: 'Playlist loaded' });
 
     const stored = await storage.getTracks();
     const library = stored.map((track) => ({
@@ -341,6 +356,164 @@ export const startImportList = (options: StartImportOptions): JobSnapshot =>
       total: items.length,
       imported: importedIds.length,
       duplicates,
+      review: items.filter((item) => item.status === 'review').length,
+      notfound: items.filter((item) => item.status === 'notfound').length,
+      added,
+      alreadyPresent: importedIds.length - toAdd.length,
+    };
+  });
+
+export interface StartBeatportOptions {
+  storage: Storage;
+  tidal: TidalPort;
+  playlistId: string;
+  beatport: BeatportClient;
+  urls: string[];
+}
+
+/**
+ * Extract one or more Beatport genre top-100 lists, drop what is already on the
+ * playlist or in the listening history, and import the rest through the same
+ * Tidal search + review queue as a pasted list.
+ */
+export const startBeatportJob = (options: StartBeatportOptions): JobSnapshot =>
+  startJob('beatport', async ({ update: set }) => {
+    const { storage, tidal, playlistId, beatport, urls } = options;
+
+    const genres = urls
+      .map((url) => ({ url, genreId: genreIdFromUrl(url) }))
+      .filter((entry): entry is { url: string; genreId: number } => entry.genreId !== null);
+
+    if (!genres.length) {
+      throw new Error('No valid Beatport top-100 URL. Expected …/genre/<name>/<id>/top-100.');
+    }
+
+    const lists: BeatportTrack[][] = [];
+    let failed = 0;
+    for (const [index, genre] of genres.entries()) {
+      set({
+        phase: 'fetching',
+        done: index,
+        total: genres.length,
+        message: `Fetching ${genre.url}…`,
+      });
+      try {
+        const list = await beatport.fetchTopTracks(genre.genreId, 100);
+        lists.push(list);
+        set({
+          phase: 'fetching',
+          done: index + 1,
+          total: genres.length,
+          message: `${genre.url} · ${list.length} track(s)`,
+        });
+      } catch (error) {
+        // One dead genre should not throw away the lists that did load.
+        failed += 1;
+        set({
+          phase: 'fetching',
+          done: index + 1,
+          total: genres.length,
+          message: `Skipped ${genre.url}: ${(error as Error).message}`,
+        });
+      }
+    }
+
+    if (!lists.length) {
+      throw new Error('Could not fetch any Beatport list. Check the login and the URLs.');
+    }
+
+    const { tracks, duplicates } = dedupeBeatportTracks(lists);
+
+    set({
+      phase: 'playlist',
+      done: 0,
+      total: null,
+      message: 'Checking the playlist and your history…',
+    });
+    const playlist = await loadPlaylistSongs(tidal, playlistId);
+    const stored = await storage.getTracks();
+    const history = stored.map((track) => ({
+      name: track.name,
+      artist: sortArtistString(track.artist),
+    }));
+
+    set({ phase: 'matching', message: `Matching ${tracks.length} track(s)…` });
+    const { onPlaylist, listened, pending } = filterBeatportTracks({
+      tracks,
+      history,
+      playlist,
+    });
+
+    if (!pending.length) {
+      return {
+        urls: genres.length,
+        failed,
+        fetched: tracks.length,
+        duplicates,
+        listened: listened.length,
+        onPlaylist: onPlaylist.length,
+        pending: 0,
+        imported: 0,
+        review: 0,
+        notfound: 0,
+        added: 0,
+        alreadyPresent: 0,
+      };
+    }
+
+    const lines: ParsedTrackLine[] = pending.map((track) => {
+      const line = beatportLine(track);
+      return { name: track.name, artist: track.artist.join(', '), line };
+    });
+
+    set({
+      phase: 'searching',
+      message: `Searching ${lines.length} track(s) on Tidal…`,
+      done: 0,
+      total: lines.length,
+    });
+
+    const { items } = await classifyLines({
+      tidal,
+      lines,
+      onProgress: (done, total, line) => set({ phase: 'searching', done, total, message: line }),
+    });
+
+    await storage.insertImportItems(
+      randomUUID(),
+      items.map((item) => ({
+        line: item.line,
+        status: item.status,
+        tidalId: item.tidalId,
+        candidates: JSON.stringify(item.candidates),
+      })),
+    );
+
+    const importedLines = items.filter((item) => item.status === 'imported' && item.tidalId);
+    const importedIds = [...new Set(importedLines.map((item) => String(item.tidalId)))];
+    const existing = await tidal.getPlaylistTrackIds(playlistId);
+    const toAdd = importedIds.filter((id) => !existing.has(id));
+
+    let added = 0;
+    if (toAdd.length) {
+      set({
+        phase: 'removing',
+        message: 'Adding matches to the playlist…',
+        done: 0,
+        total: toAdd.length,
+      });
+      added = (await tidal.addToPlaylist(playlistId, toAdd)).added;
+    }
+
+    return {
+      urls: genres.length,
+      failed,
+      fetched: tracks.length,
+      duplicates,
+      listened: listened.length,
+      onPlaylist: onPlaylist.length,
+      pending: pending.length,
+      imported: importedIds.length,
       review: items.filter((item) => item.status === 'review').length,
       notfound: items.filter((item) => item.status === 'notfound').length,
       added,

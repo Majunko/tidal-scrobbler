@@ -1,5 +1,6 @@
 export * from './matching/index.js';
 export * from './tidal/index.js';
+export * from './beatport/index.js';
 export type {
   ImportItemRow,
   ImportItemStatus,

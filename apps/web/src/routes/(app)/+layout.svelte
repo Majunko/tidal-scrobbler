@@ -48,6 +48,15 @@
         >
           Import
         </a>
+        {#if data.mode === 'live'}
+          <a
+            href="/beatport"
+            class={linkClass('/beatport')}
+            aria-current={isActive('/beatport') ? 'page' : undefined}
+          >
+            Beatport
+          </a>
+        {/if}
         <a
           href="/review"
           class={linkClass('/review')}

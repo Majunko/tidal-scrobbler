@@ -67,6 +67,12 @@ fijarla desde fuera, `AUTH_PASSWORD` sigue funcionando y tiene prioridad. La
 contraseña se puede cambiar luego en **Settings → Password**, que además cierra
 la sesión en los demás navegadores.
 
+Beatport top-100: abre **Beatport** en el menú, guarda tu login de Beatport
+(usuario y contraseña, cifrados en la base de datos) y pega una o varias URLs
+`/genre/<nombre>/<id>/top-100`. Se descargan, se deduplican y se omiten las que
+ya escuchaste o ya están en la playlist; el resto pasa por la misma búsqueda en
+Tidal y cola de revisión que un import manual.
+
 Modo demo, con datos de ejemplo y sin tocar tu cuenta:
 
 ```bash

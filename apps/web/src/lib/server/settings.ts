@@ -57,7 +57,7 @@ export const createSettingsContextFor = (storage: Storage, box: SecretBox): Sett
   box,
 });
 
-const readSecret = async (
+export const readSecret = async (
   { storage, box }: SettingsContext,
   key: string,
 ): Promise<string | null> => {
@@ -71,7 +71,7 @@ const readSecret = async (
   }
 };
 
-const writeSecret = async (
+export const writeSecret = async (
   { storage, box }: SettingsContext,
   key: string,
   value: string,

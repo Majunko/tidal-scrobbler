@@ -24,6 +24,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (
       path === '/callback' ||
       path === '/first-run' ||
+      path === '/beatport' ||
       path.startsWith('/setup') ||
       path.startsWith('/settings')
     ) {

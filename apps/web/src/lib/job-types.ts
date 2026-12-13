@@ -1,5 +1,5 @@
 export type JobStatus = 'running' | 'done' | 'error';
-export type JobKind = 'cleanup' | 'import';
+export type JobKind = 'cleanup' | 'import' | 'beatport';
 
 export interface CleanupTrackDetail {
   name: string;
@@ -34,6 +34,28 @@ export interface ImportJobResult {
   alreadyPresent: number;
 }
 
+export interface BeatportJobResult {
+  /** Genre lists requested. */
+  urls: number;
+  /** Lists that could not be fetched (the rest still ran). */
+  failed: number;
+  /** Unique Beatport tracks after merging the lists. */
+  fetched: number;
+  /** Tracks repeated across the fetched lists. */
+  duplicates: number;
+  /** Skipped because they are in the listening history. */
+  listened: number;
+  /** Skipped because they are already on the playlist. */
+  onPlaylist: number;
+  /** Tracks that went to the Tidal search. */
+  pending: number;
+  imported: number;
+  review: number;
+  notfound: number;
+  added: number;
+  alreadyPresent: number;
+}
+
 /** Shape sent over SSE and embedded in the page data. */
 export interface JobView {
   id: string;
@@ -44,5 +66,5 @@ export interface JobView {
   total: number | null;
   message: string;
   error: string | null;
-  result: CleanupJobResult | ImportJobResult | null;
+  result: CleanupJobResult | ImportJobResult | BeatportJobResult | null;
 }

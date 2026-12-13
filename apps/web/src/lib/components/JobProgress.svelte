@@ -1,7 +1,12 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
   import { jobPercent } from '../job-progress';
-  import type { CleanupJobResult, ImportJobResult, JobView } from '../job-types';
+  import type {
+    BeatportJobResult,
+    CleanupJobResult,
+    ImportJobResult,
+    JobView,
+  } from '../job-types';
 
   interface Props {
     initial: JobView | null;
@@ -39,6 +44,9 @@
   const importResult = $derived(
     job && job.kind === 'import' ? (job.result as ImportJobResult | null) : null,
   );
+  const beatportResult = $derived(
+    job && job.kind === 'beatport' ? (job.result as BeatportJobResult | null) : null,
+  );
 
   const headline = $derived.by(() => {
     if (!job) return '';
@@ -54,6 +62,11 @@
     if (importResult) {
       if (importResult.total === 0) return 'Nothing to import.';
       return `Classified ${importResult.total} track(s): ${importResult.imported} imported, ${importResult.review} to review, ${importResult.notfound} not found.`;
+    }
+
+    if (beatportResult) {
+      if (beatportResult.fetched === 0) return 'No tracks fetched from Beatport.';
+      return `Fetched ${beatportResult.fetched} unique track(s) from ${beatportResult.urls} list(s): ${beatportResult.listened} already listened, ${beatportResult.onPlaylist} already on the playlist, ${beatportResult.pending} to import.`;
     }
 
     return job.message;
@@ -202,6 +215,30 @@
         <div><dt class="text-muted">Not found</dt><dd class="tabular-nums">{importResult.notfound}</dd></div>
         <div><dt class="text-muted">Added</dt><dd class="tabular-nums">{importResult.added}</dd></div>
         <div><dt class="text-muted">Already there</dt><dd class="tabular-nums">{importResult.alreadyPresent}</dd></div>
+      </dl>
+    {/if}
+
+    {#if beatportResult}
+      <dl class="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <div><dt class="text-muted">Lists</dt><dd class="tabular-nums">{beatportResult.urls}</dd></div>
+        {#if beatportResult.failed > 0}
+          <div>
+            <dt class="text-amber-300">Failed lists</dt>
+            <dd class="tabular-nums text-amber-300">{beatportResult.failed}</dd>
+          </div>
+        {/if}
+        <div><dt class="text-muted">Unique tracks</dt><dd class="tabular-nums">{beatportResult.fetched}</dd></div>
+        {#if beatportResult.duplicates > 0}
+          <div><dt class="text-muted">Duplicates</dt><dd class="tabular-nums">{beatportResult.duplicates}</dd></div>
+        {/if}
+        <div><dt class="text-muted">Already listened</dt><dd class="tabular-nums">{beatportResult.listened}</dd></div>
+        <div><dt class="text-muted">On the playlist</dt><dd class="tabular-nums">{beatportResult.onPlaylist}</dd></div>
+        <div><dt class="text-muted">To import</dt><dd class="tabular-nums">{beatportResult.pending}</dd></div>
+        <div><dt class="text-muted">Imported</dt><dd class="tabular-nums">{beatportResult.imported}</dd></div>
+        <div><dt class="text-muted">Needs review</dt><dd class="tabular-nums">{beatportResult.review}</dd></div>
+        <div><dt class="text-muted">Not found</dt><dd class="tabular-nums">{beatportResult.notfound}</dd></div>
+        <div><dt class="text-muted">Added</dt><dd class="tabular-nums">{beatportResult.added}</dd></div>
+        <div><dt class="text-muted">Already there</dt><dd class="tabular-nums">{beatportResult.alreadyPresent}</dd></div>
       </dl>
     {/if}
 
