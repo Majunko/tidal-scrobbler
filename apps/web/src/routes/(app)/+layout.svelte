@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LogOut, Settings } from '@lucide/svelte';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -89,18 +90,7 @@
           aria-current={isActive('/settings') ? 'page' : undefined}
           aria-label="Settings"
         >
-          <svg
-            class="h-4 w-4 sm:hidden"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            aria-hidden="true"
-          >
-            <path stroke-linecap="round" d="M4 7h9M19 7h1M4 17h3M13 17h7" />
-            <circle cx="15.5" cy="7" r="2.5" />
-            <circle cx="9.5" cy="17" r="2.5" />
-          </svg>
+          <Settings class="h-4 w-4 sm:hidden" size={16} strokeWidth={1.8} aria-hidden="true" />
           <span class="hidden sm:inline">Settings</span>
         </a>
 
@@ -111,17 +101,7 @@
               aria-label="Sign out"
               class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-muted transition hover:bg-panel/60 hover:text-slate-200"
             >
-              <svg
-                class="h-4 w-4 sm:hidden"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              >
-                <path stroke-linecap="round" d="M15 12H5m0 0 3-3m-3 3 3 3" />
-                <path stroke-linecap="round" d="M11 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
-              </svg>
+              <LogOut class="h-4 w-4 sm:hidden" size={16} strokeWidth={1.8} aria-hidden="true" />
               <span class="hidden sm:inline">Sign out</span>
             </button>
           </form>

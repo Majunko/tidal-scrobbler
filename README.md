@@ -73,6 +73,11 @@ Beatport top-100: abre **Beatport** en el menú, guarda tu login de Beatport
 ya escuchaste o ya están en la playlist; el resto pasa por la misma búsqueda en
 Tidal y cola de revisión que un import manual.
 
+Iconos: el web usa [`@lucide/svelte`](https://lucide.dev). Importa el icono
+suelto (`import { Settings } from '@lucide/svelte'`), nunca el namespace, y
+marca el SVG decorativo con `aria-hidden="true"`; el nombre accesible va en el
+botón o enlace.
+
 Modo demo, con datos de ejemplo y sin tocar tu cuenta:
 
 ```bash

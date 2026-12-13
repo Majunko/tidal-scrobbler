@@ -10,6 +10,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
+    "@lucide/svelte": "^1.90.0",
     "@tidal/core": "workspace:*"
   },
   "devDependencies": {
