@@ -166,4 +166,19 @@ describe('refreshAccessToken', () => {
     expect(captured?.get('grant_type')).toBe('refresh_token');
     expect(captured?.get('refresh_token')).toBe('r1');
   });
+
+  it('keeps the current refresh token when the response omits it', async () => {
+    const fetchImpl = (async () =>
+      jsonResponse({ access_token: 'new', expires_in: 60 })) as unknown as typeof fetch;
+
+    const tokens = await refreshAccessToken({
+      clientId: 'cid',
+      clientSecret: 'secret',
+      refreshToken: 'r1',
+      fetchImpl,
+    });
+
+    expect(tokens.accessToken).toBe('new');
+    expect(tokens.refreshToken).toBe('r1');
+  });
 });

@@ -124,11 +124,23 @@ export const subscribeJob = (
   };
 };
 
+/**
+ * Turn a raw Tidal failure into something actionable. A missing refresh token
+ * means the stored session died (for example, an older build dropped it on
+ * refresh), and no retry helps until the user reconnects.
+ */
+const describeJobError = (error: unknown): string => {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message === 'no refresh token available') {
+    return 'Tidal session expired. Reconnect your Tidal account in Setup, then run the job again.';
+  }
+  return message;
+};
+
 const startJob = (
   kind: JobKind,
   runner: (context: JobContext) => Promise<JobResult>,
-): JobSnapshot => {
-  const running = getActiveJobSnapshot();
+): JobSnapshot => {  const running = getActiveJobSnapshot();
   if (running?.status === 'running') return running;
 
   const snapshot: JobSnapshot = {
@@ -164,7 +176,7 @@ const startJob = (
       update(snapshot.id, {
         status: 'error',
         phase: 'done',
-        error: (error as Error).message,
+        error: describeJobError(error),
         message: 'Job failed',
         finishedAt: new Date().toISOString(),
       });

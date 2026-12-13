@@ -143,11 +143,16 @@ export interface RefreshTokenInput extends TokenEndpointConfig {
 export const refreshAccessToken = async ({
   refreshToken,
   ...config
-}: RefreshTokenInput): Promise<TidalTokens> =>
-  postToken(
+}: RefreshTokenInput): Promise<TidalTokens> => {
+  const next = await postToken(
     new URLSearchParams({
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
     }),
     config,
   );
+  // Tidal only issues a refresh token on the code/device grant. A refresh
+  // response normally omits it, so keep the one we already have instead of
+  // wiping it and locking the user out on the next expiry.
+  return next.refreshToken ? next : { ...next, refreshToken };
+};

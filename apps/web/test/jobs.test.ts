@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  TidalApiError,
   buildDemoDataset,
   createDemoTidalClient,
   createSqliteStorage,
@@ -175,6 +176,19 @@ describe('cleanup job', () => {
     expect(final.error).toContain('boom');
     expect(final.message).toBe('Job failed');
     expect(getActiveJobSnapshot()).toBeNull();
+  });
+
+  it('tells the user to reconnect when Tidal has no refresh token', async () => {
+    const tidal = createDemoTidalClient({ latencyMs: 0 });
+    tidal.getPlaylistItems = async () => {
+      throw new TidalApiError('no refresh token available', 401);
+    };
+
+    const job = startCleanup({ storage, tidal, playlistId: 'demo-playlist', history: null });
+    const final = await waitFor(job.id);
+
+    expect(final.status).toBe('error');
+    expect(final.error).toMatch(/Reconnect/i);
   });
 
   it('reports a 404-able unknown job as null', () => {

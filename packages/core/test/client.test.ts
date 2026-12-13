@@ -278,6 +278,20 @@ describe('createTidalClient: retries', () => {
     expect(calls[2]?.init.headers).toMatchObject({ Authorization: 'Bearer new' });
   });
 
+  it('keeps the stored refresh token when Tidal omits a new one', async () => {
+    const { fetchImpl } = createFetch([
+      new Response(null, { status: 401 }),
+      jsonResponse({ access_token: 'new', expires_in: 60 }),
+      jsonResponse({ data: [], included: [] }),
+    ]);
+    const { store, saves } = createStore(tokens);
+    const client = buildClient(fetchImpl, store);
+
+    await client.searchTracks('x');
+
+    expect(saves[0]).toMatchObject({ accessToken: 'new', refreshToken: 'r1' });
+  });
+
   it('gives up after too many 401s', async () => {
     const { fetchImpl } = createFetch([
       new Response(null, { status: 401 }),
