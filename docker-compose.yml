@@ -13,6 +13,7 @@ services:
       AUTH_PASSWORD: ${AUTH_PASSWORD:-}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       ORIGIN: ${ORIGIN:-http://localhost:3000}
+      TIDAL_REDIRECT_URI: ${TIDAL_REDIRECT_URI:-}
       DATA_DIR: /data
       SCROBBLE_DATABASE_NAME: /data/scrobbles.db
       # Optional: switch to PostgreSQL/Supabase without changing the image.

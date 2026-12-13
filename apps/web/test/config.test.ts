@@ -85,4 +85,27 @@ describe('loadWebConfig', () => {
     expect(config.backendSource).toBe('env');
     expect(config.databaseUrl).toBe('postgresql://env');
   });
+
+  it('derives the Tidal callback from ORIGIN', () => {
+    const dataDir = tempDir();
+    const config = loadWebConfig({ DATA_DIR: dataDir, ORIGIN: 'https://tidal.example.com/' });
+    expect(config.tidalRedirectUri).toBe('https://tidal.example.com/callback');
+  });
+
+  it('uses TIDAL_REDIRECT_URI when provided', () => {
+    const dataDir = tempDir();
+    const config = loadWebConfig({
+      DATA_DIR: dataDir,
+      ORIGIN: 'https://tidal.example.com',
+      TIDAL_REDIRECT_URI: 'http://localhost:3000/callback',
+    });
+    expect(config.tidalRedirectUri).toBe('http://localhost:3000/callback');
+  });
+
+  it('defaults the Tidal callback to localhost', () => {
+    const dataDir = tempDir();
+    const config = loadWebConfig({ DATA_DIR: dataDir });
+    expect(config.origin).toBe('http://localhost:3000');
+    expect(config.tidalRedirectUri).toBe('http://localhost:3000/callback');
+  });
 });

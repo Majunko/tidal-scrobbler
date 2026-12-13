@@ -113,6 +113,7 @@ ss -ltnp | grep 3000        # must show 127.0.0.1:3000
 | `AUTH_PASSWORD`          | —                          | Optional; if set, it takes precedence and there is no first run       |
 | `SETUP_TOKEN`            | random                     | First-run token; by default it is printed in the log                  |
 | `ORIGIN`                 | `http://localhost:3000`    | Required with `adapter-node` for the form CSRF check                  |
+| `TIDAL_REDIRECT_URI`     | `$ORIGIN/callback`         | Must exactly match the Tidal app redirect URI                         |
 | `DATA_DIR`               | `./data`                   | Volume with keys, `bootstrap.json` and the local SQLite file          |
 | `DB_BACKEND`             | `sqlite`                   | `sqlite`, `postgres` or `supabase` (postgres alias)                   |
 | `DATABASE_URL`           | —                          | PostgreSQL connection string; required with `postgres`/`supabase`     |
@@ -155,7 +156,8 @@ If you lose the database, you will have to re-import the history.
 
 ## Notes
 
-- The Tidal redirect URI must exactly match the one used by the wizard (by
-  default `http://localhost:3000/callback`). Tidal only exempts `localhost` from
-  HTTPS; a real domain needs HTTPS.
+- The Tidal redirect URI must exactly match `TIDAL_REDIRECT_URI` (by default
+  `$ORIGIN/callback`). Tidal allows multiple redirect URIs, so you can register
+  `http://localhost:3000/callback` for local development and
+  `https://your-domain/callback` for production.
 - `node:sqlite` requires Node ≥ 22.5; the image uses Node 22 LTS.

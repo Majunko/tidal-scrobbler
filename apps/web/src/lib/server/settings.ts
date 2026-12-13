@@ -101,7 +101,7 @@ export const loadOnboardingState = async (ctx: SettingsContext): Promise<Onboard
     playlistName: await ctx.storage.getConfig(CONFIG.playlistName),
     source: (await ctx.storage.getConfig(CONFIG.source)) as HistorySource | null,
     done: (await ctx.storage.getConfig(CONFIG.onboarding)) === 'true',
-    redirectUri: `${config.origin}/callback`,
+    redirectUri: config.tidalRedirectUri,
   };
 };
 

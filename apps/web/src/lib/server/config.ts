@@ -10,6 +10,8 @@ export interface WebConfig {
   setupToken: string | null;
   beatportClientId: string | null;
   origin: string;
+  /** Exact redirect URI registered in the Tidal developer dashboard. */
+  tidalRedirectUri: string;
   dataDir: string;
   databasePath: string;
   dbBackend: StorageBackend;
@@ -99,12 +101,17 @@ export const loadWebConfig = (env: NodeJS.ProcessEnv = process.env): WebConfig =
       ? sslValue
       : null;
 
+  const origin = env.ORIGIN || 'http://localhost:3000';
+  const tidalRedirectUri =
+    env.TIDAL_REDIRECT_URI?.trim() || `${origin.replace(/\/$/, '')}/callback`;
+
   return {
     demoMode: env.DEMO_MODE === 'seeded',
     authPassword: env.AUTH_PASSWORD ? env.AUTH_PASSWORD : null,
     setupToken: env.SETUP_TOKEN ? env.SETUP_TOKEN : null,
     beatportClientId: env.BEATPORT_API_CLIENT_ID ? env.BEATPORT_API_CLIENT_ID : null,
-    origin: env.ORIGIN || 'http://localhost:3000',
+    origin,
+    tidalRedirectUri,
     dataDir,
     databasePath: env.SCROBBLE_DATABASE_NAME || join(dataDir, 'scrobbles.db'),
     dbBackend,

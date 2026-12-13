@@ -117,6 +117,11 @@ to set it from outside, `AUTH_PASSWORD` still works and takes precedence. You ca
 change the password later in **Settings → Password**, which also signs out the
 other browsers.
 
+The Tidal callback is `TIDAL_REDIRECT_URI` (defaults to `$ORIGIN/callback`).
+Register that exact value in the Tidal developer dashboard; Tidal accepts
+multiple URIs, so you can keep `http://localhost:3000/callback` for local
+development and add your public `https://.../callback` for production.
+
 Beatport top-100: open **Beatport** in the menu, save your Beatport login
 (username and password, encrypted in the database) and paste one or more
 `/genre/<name>/<id>/top-100` URLs. They are downloaded, deduplicated, and tracks
