@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LogOut, Settings } from '@lucide/svelte';
+  import { AudioLines, ExternalLink, LogOut, Settings } from '@lucide/svelte';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
 
@@ -32,7 +32,11 @@
       class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3 sm:flex-nowrap"
     >
       <div class="mr-auto flex items-center gap-3 whitespace-nowrap sm:mr-0">
-        <a href="/" class="font-semibold tracking-tight transition hover:text-accent">
+        <a
+          href="/"
+          class="inline-flex items-center gap-2 font-semibold tracking-tight transition hover:text-accent"
+        >
+          <AudioLines size={18} strokeWidth={2} class="text-accent" aria-hidden="true" />
           tidal-scrobbler
         </a>
         {#if data.mode === 'demo'}
@@ -116,6 +120,13 @@
 
   <footer class="mx-auto max-w-5xl px-6 pb-10 text-xs text-muted">
     Personal, non-commercial use. Not affiliated with TIDAL.
-    <a class="underline hover:text-slate-300" href="https://tidal.com" rel="noreferrer">tidal.com</a>
+    <a
+      class="inline-flex items-center gap-1 underline hover:text-slate-300"
+      href="https://tidal.com"
+      rel="noreferrer"
+    >
+      tidal.com
+      <ExternalLink size={12} aria-hidden="true" />
+    </a>
   </footer>
 </div>

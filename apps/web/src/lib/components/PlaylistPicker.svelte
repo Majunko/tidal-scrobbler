@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { Check, LoaderCircle, Pencil, Save, Search, X } from '@lucide/svelte';
   import { filterByTitle } from '../search';
   import { sortPlaylists, type PlaylistSort } from '../sort';
   import type { PlaylistView } from '../playlist-types';
@@ -41,28 +42,35 @@
       <button
         type="button"
         onclick={() => (showList = true)}
-        class="rounded-lg border border-accent/40 px-4 py-2 text-sm text-accent transition hover:bg-accent/10"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 px-4 py-2 text-sm text-accent transition hover:bg-accent/10"
       >
+        <Pencil size={14} aria-hidden="true" />
         Change playlist
       </button>
       <a
         href="/"
-        class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90"
       >
+        <Check size={14} aria-hidden="true" />
         Done
       </a>
     </div>
   </div>
 {:else}
   <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-    <label class="block flex-1">
+    <label class="relative block flex-1">
       <span class="sr-only">Search playlists</span>
+      <Search
+        size={15}
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+        aria-hidden="true"
+      />
       <input
         type="search"
         bind:value={query}
         placeholder="Search playlists…"
         autocomplete="off"
-        class="w-full rounded-lg border border-line bg-panel px-3 py-2 text-slate-100 outline-none focus:border-accent"
+        class="w-full rounded-lg border border-line bg-panel py-2 pl-9 pr-3 text-slate-100 outline-none focus:border-accent"
       />
     </label>
 
@@ -135,17 +143,24 @@
       <button
         type="submit"
         disabled={saving}
-        class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {saving ? 'Saving…' : 'Save playlist'}
+        {#if saving}
+          <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+          Saving…
+        {:else}
+          <Save size={16} aria-hidden="true" />
+          Save playlist
+        {/if}
       </button>
 
       {#if selectedPlaylist}
         <button
           type="button"
           onclick={() => (showList = false)}
-          class="rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200"
         >
+          <X size={14} aria-hidden="true" />
           Cancel
         </button>
       {/if}

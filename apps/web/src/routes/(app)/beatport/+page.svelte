@@ -1,4 +1,14 @@
 <script lang="ts">
+  import {
+    Activity,
+    ArrowRight,
+    CircleCheck,
+    CloudDownload,
+    KeyRound,
+    ListMusic,
+    LoaderCircle,
+    TriangleAlert,
+  } from '@lucide/svelte';
   import JobProgress from '../../../lib/components/JobProgress.svelte';
   import type { JobView } from '../../../lib/job-types';
 
@@ -29,20 +39,27 @@
 </p>
 
 {#if form?.error}
-  <p class="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+  <p
+    class="mt-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+  >
+    <TriangleAlert size={16} class="mt-0.5 shrink-0" aria-hidden="true" />
     {form.error}
   </p>
 {/if}
 {#if form?.success}
   <p
-    class="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
+    class="mt-4 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
   >
+    <CircleCheck size={16} class="mt-0.5 shrink-0" aria-hidden="true" />
     {form.success}
   </p>
 {/if}
 
 <section class="mt-8 rounded-xl border border-line bg-panel p-6">
-  <h2 class="text-lg font-medium">Beatport login</h2>
+  <h2 class="flex items-center gap-2 text-lg font-medium">
+    <KeyRound size={18} class="text-accent" aria-hidden="true" />
+    Beatport login
+  </h2>
   {#if data.configured}
     <p class="mt-1 text-sm text-muted">
       A login is saved. Beatport has no API keys for personal use, so these credentials are used to
@@ -86,8 +103,9 @@
 
       <button
         type="submit"
-        class="rounded-lg border border-line px-4 py-2 text-sm transition hover:border-accent/40 hover:text-slate-200"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm transition hover:border-accent/40 hover:text-slate-200"
       >
+        <KeyRound size={14} aria-hidden="true" />
         Save login
       </button>
     </form>
@@ -95,7 +113,10 @@
 </section>
 
 <section class="mt-6 rounded-xl border border-line bg-panel p-6">
-  <h2 class="text-lg font-medium">Genre lists</h2>
+  <h2 class="flex items-center gap-2 text-lg font-medium">
+    <ListMusic size={18} class="text-accent" aria-hidden="true" />
+    Genre lists
+  </h2>
   <p class="mt-1 text-sm text-muted">
     One URL per line, up to 20. Only <code class="text-slate-300">/genre/&lt;name&gt;/&lt;id&gt;/top-100</code>
     links are accepted; <code class="text-slate-300">#</code> starts a comment.
@@ -115,9 +136,15 @@
     <button
       type="submit"
       disabled={running || !data.configured}
-      class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+      class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
     >
-      {running ? 'Running…' : 'Fetch and import'}
+      {#if running}
+        <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+        Running…
+      {:else}
+        <CloudDownload size={16} aria-hidden="true" />
+        Fetch and import
+      {/if}
     </button>
     {#if !data.configured}
       <span class="ml-2 text-xs text-muted">Save your Beatport login first.</span>
@@ -127,11 +154,15 @@
 
 {#if data.job}
   <section class="mt-6 rounded-xl border border-line bg-panel p-6">
-    <h2 class="text-lg font-medium">Progress</h2>
+    <h2 class="flex items-center gap-2 text-lg font-medium">
+      <Activity size={18} class="text-accent" aria-hidden="true" />
+      Progress
+    </h2>
     <JobProgress initial={data.job} />
     {#if data.job.status !== 'running'}
-      <a href="/review" class="mt-5 inline-block text-sm text-accent underline">
+      <a href="/review" class="mt-5 inline-flex items-center gap-1.5 text-sm text-accent underline">
         Open the review queue
+        <ArrowRight size={14} aria-hidden="true" />
       </a>
     {/if}
   </section>

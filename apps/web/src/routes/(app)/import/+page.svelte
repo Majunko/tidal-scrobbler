@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ArrowRight, CircleCheck, ClipboardCheck, LoaderCircle, Search, SearchX } from '@lucide/svelte';
   import JobProgress from '../../../lib/components/JobProgress.svelte';
   import type { JobView } from '../../../lib/job-types';
 
@@ -27,9 +28,18 @@
 </p>
 
 <div class="mt-6 flex flex-wrap gap-4 text-sm">
-  <a href="/review" class="text-accent underline">Needs review: {data.counts.review}</a>
-  <span class="text-muted">Imported: {data.counts.imported}</span>
-  <span class="text-muted">Not found: {data.counts.notfound}</span>
+  <a href="/review" class="inline-flex items-center gap-1.5 text-accent underline">
+    <ClipboardCheck size={15} aria-hidden="true" />
+    Needs review: {data.counts.review}
+  </a>
+  <span class="inline-flex items-center gap-1.5 text-muted">
+    <CircleCheck size={15} aria-hidden="true" />
+    Imported: {data.counts.imported}
+  </span>
+  <span class="inline-flex items-center gap-1.5 text-muted">
+    <SearchX size={15} aria-hidden="true" />
+    Not found: {data.counts.notfound}
+  </span>
 </div>
 
 <form method="POST" action="?/start" enctype="multipart/form-data" class="mt-8 space-y-4">
@@ -60,9 +70,15 @@
   <button
     type="submit"
     disabled={running}
-    class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+    class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
   >
-    {running ? 'Searching…' : 'Search on Tidal'}
+    {#if running}
+      <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+      Searching…
+    {:else}
+      <Search size={16} aria-hidden="true" />
+      Search on Tidal
+    {/if}
   </button>
 </form>
 
@@ -71,8 +87,9 @@
     <h2 class="text-lg font-medium">Search progress</h2>
     <JobProgress initial={data.job} />
     {#if data.job.status !== 'running' && data.counts.review > 0}
-      <a href="/review" class="mt-5 inline-block text-sm text-accent underline">
+      <a href="/review" class="mt-5 inline-flex items-center gap-1.5 text-sm text-accent underline">
         Review {data.counts.review} ambiguous track(s)
+        <ArrowRight size={14} aria-hidden="true" />
       </a>
     {/if}
   </section>

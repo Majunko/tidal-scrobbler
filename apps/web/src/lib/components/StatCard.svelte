@@ -1,16 +1,30 @@
 <script lang="ts">
+  import type { Component } from 'svelte';
+
   interface Props {
     label: string;
     value: number | null;
     suffix: string;
     href?: string;
+    icon?: Component<{ size?: number | string; strokeWidth?: number; class?: string }>;
   }
 
-  let { label, value, suffix, href }: Props = $props();
+  let { label, value, suffix, href, icon }: Props = $props();
 </script>
 
 {#snippet body()}
-  <p class="text-sm text-muted">{label}</p>
+  {@const Icon = icon}
+  <p class="flex items-center gap-2 text-sm text-muted">
+    {#if icon}
+      <span
+        class="flex h-8 w-8 items-center justify-center rounded-lg bg-ink/70 text-accent"
+        aria-hidden="true"
+      >
+        <Icon size={16} strokeWidth={1.8} />
+      </span>
+    {/if}
+    {label}
+  </p>
   <p class="mt-2 text-3xl font-semibold tabular-nums">{value ?? '—'}</p>
   <p class="mt-1 text-xs text-muted">{suffix}</p>
 {/snippet}

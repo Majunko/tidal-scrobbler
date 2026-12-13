@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Check } from '@lucide/svelte';
+
   interface Props {
     data: { source: 'lastfm' | 'listenbrainz' | null };
     form: { error?: string } | null;
@@ -77,8 +79,9 @@
 
   <button
     type="submit"
-    class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+    class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
   >
+    <Check size={16} aria-hidden="true" />
     Finish setup
   </button>
 </form>

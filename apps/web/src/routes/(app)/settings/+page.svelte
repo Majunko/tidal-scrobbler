@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { KeyRound, ListMusic, Pencil, Save } from '@lucide/svelte';
+
   interface Props {
     data: {
       managedByEnv: boolean;
@@ -21,20 +23,27 @@
 <section class="mt-8 rounded-xl border border-line bg-panel p-6">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div>
-      <h2 class="text-lg font-medium">Playlist</h2>
+      <h2 class="flex items-center gap-2 text-lg font-medium">
+        <ListMusic size={18} class="text-accent" aria-hidden="true" />
+        Playlist
+      </h2>
       <p class="mt-1 text-sm text-muted">{data.playlistName ?? 'No playlist selected yet.'}</p>
     </div>
     <a
       href="/settings/playlist?change=1"
-      class="rounded-lg border border-line px-3 py-1.5 text-sm transition hover:border-accent/40 hover:text-slate-200"
+      class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm transition hover:border-accent/40 hover:text-slate-200"
     >
+      <Pencil size={14} aria-hidden="true" />
       Change playlist
     </a>
   </div>
 </section>
 
 <section class="mt-6 rounded-xl border border-line bg-panel p-6">
-  <h2 class="text-lg font-medium">Password</h2>
+  <h2 class="flex items-center gap-2 text-lg font-medium">
+    <KeyRound size={18} class="text-accent" aria-hidden="true" />
+    Password
+  </h2>
 
   {#if data.managedByEnv}
     <p class="mt-2 text-sm text-muted">
@@ -94,8 +103,9 @@
 
       <button
         type="submit"
-        class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+        class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
       >
+        <Save size={16} aria-hidden="true" />
         Update password
       </button>
     </form>

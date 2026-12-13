@@ -1,4 +1,15 @@
 <script lang="ts">
+  import {
+    ArrowRight,
+    ClipboardCheck,
+    Info,
+    ListMusic,
+    LoaderCircle,
+    Pencil,
+    Sparkles,
+    Trash2,
+    TriangleAlert,
+  } from '@lucide/svelte';
   import JobProgress from '../../lib/components/JobProgress.svelte';
   import LocalTime from '../../lib/components/LocalTime.svelte';
   import StatCard from '../../lib/components/StatCard.svelte';
@@ -27,9 +38,12 @@
 </svelte:head>
 
 {#if data.mode === 'demo'}
-  <div class="mb-8 rounded-xl border border-accent/30 bg-accent/5 p-4 text-sm">
-    You are looking at the <strong class="text-accent">seeded demo</strong>. The numbers and the
-    playlist come from sample data, not from your Tidal account.
+  <div class="mb-8 flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/5 p-4 text-sm">
+    <Info size={18} class="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+    <p>
+      You are looking at the <strong class="text-accent">seeded demo</strong>. The numbers and the
+      playlist come from sample data, not from your Tidal account.
+    </p>
   </div>
 {/if}
 
@@ -40,8 +54,9 @@
     {#if data.mode === 'live'}
       <a
         href="/settings/playlist?change=1"
-        class="rounded-lg border border-line px-3 py-1 text-xs transition hover:text-slate-200"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1 text-xs transition hover:text-slate-200"
       >
+        <Pencil size={12} aria-hidden="true" />
         Change playlist
       </a>
     {/if}
@@ -50,21 +65,44 @@
 
 <div class="mt-8 grid gap-4 sm:grid-cols-3">
   {#await data.remote}
-    <StatCard label="Playlist" value={null} suffix={data.playlistName ?? 'not connected'} />
-    <StatCard label="Would remove" value={null} suffix="listened or duplicated" />
-    <StatCard label="Needs review" value={null} suffix="ambiguous imports" href="/review" />
+    <StatCard
+      label="Playlist"
+      value={null}
+      suffix={data.playlistName ?? 'not connected'}
+      icon={ListMusic}
+    />
+    <StatCard
+      label="Would remove"
+      value={null}
+      suffix="listened or duplicated"
+      icon={Trash2}
+    />
+    <StatCard
+      label="Needs review"
+      value={null}
+      suffix="ambiguous imports"
+      href="/review"
+      icon={ClipboardCheck}
+    />
   {:then remote}
     <StatCard
       label="Playlist"
       value={remote.playlist}
       suffix={data.playlistName ?? 'not connected'}
+      icon={ListMusic}
     />
-    <StatCard label="Would remove" value={remote.toRemove} suffix="listened or duplicated" />
+    <StatCard
+      label="Would remove"
+      value={remote.toRemove}
+      suffix="listened or duplicated"
+      icon={Trash2}
+    />
     <StatCard
       label="Needs review"
       value={remote.review}
       suffix={remote.review > 0 ? 'click to review' : 'nothing to review'}
       href="/review"
+      icon={ClipboardCheck}
     />
   {/await}
 </div>
@@ -96,9 +134,15 @@
         <button
           type="submit"
           disabled={running}
-          class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {running ? 'Running…' : 'Clean playlist'}
+          {#if running}
+            <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+            Running…
+          {:else}
+            <Sparkles size={16} aria-hidden="true" />
+            Clean playlist
+          {/if}
         </button>
       </form>
     </div>
@@ -109,16 +153,20 @@
 
 {#if !data.configured}
   <section class="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 text-sm">
-    <h2 class="text-base font-medium text-amber-300">Not configured</h2>
+    <h2 class="flex items-center gap-2 text-base font-medium text-amber-300">
+      <TriangleAlert size={18} aria-hidden="true" />
+      Not configured
+    </h2>
     <p class="mt-2 text-muted">
       Connect your own Tidal application and pick a playlist. Credentials and tokens are stored
       encrypted in your database.
     </p>
     <a
       href="/setup"
-      class="mt-4 inline-block rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+      class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
     >
       Start setup
+      <ArrowRight size={15} aria-hidden="true" />
     </a>
   </section>
 {/if}

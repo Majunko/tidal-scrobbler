@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { LogIn } from '@lucide/svelte';
+
   interface Props {
     data: { next: string };
     form: { error?: string; next?: string } | null;
@@ -35,8 +37,9 @@
 
       <button
         type="submit"
-        class="w-full rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90"
+        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90"
       >
+        <LogIn size={16} aria-hidden="true" />
         Sign in
       </button>
     </form>

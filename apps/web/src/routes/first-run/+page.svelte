@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { KeyRound } from '@lucide/svelte';
+
   interface Props {
     data: { minLength: number; maxLength: number };
     form: { error?: string } | null;
@@ -72,8 +74,9 @@
 
       <button
         type="submit"
-        class="w-full rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90"
+        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90"
       >
+        <KeyRound size={16} aria-hidden="true" />
         Create password
       </button>
     </form>

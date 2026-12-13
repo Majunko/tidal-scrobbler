@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
+  import { CircleAlert, CircleCheck, LoaderCircle, TriangleAlert } from '@lucide/svelte';
   import { jobPercent } from '../job-progress';
   import type {
     BeatportJobResult,
@@ -109,8 +110,17 @@
 
 {#if job}
   <div class="mt-6">
-    <div class="flex items-baseline justify-between gap-3 text-sm">
-      <span class="truncate text-slate-300">{headline}</span>
+    <div class="flex items-center justify-between gap-3 text-sm">
+      <span class="flex min-w-0 items-center gap-2">
+        {#if running}
+          <LoaderCircle class="shrink-0 animate-spin text-accent" size={15} aria-hidden="true" />
+        {:else if job.status === 'error'}
+          <CircleAlert class="shrink-0 text-red-400" size={15} aria-hidden="true" />
+        {:else}
+          <CircleCheck class="shrink-0 text-accent" size={15} aria-hidden="true" />
+        {/if}
+        <span class="truncate text-slate-300">{headline}</span>
+      </span>
       {#if running && job.total}
         <span class="shrink-0 tabular-nums text-muted">{job.done}/{job.total}</span>
       {/if}
@@ -243,7 +253,10 @@
     {/if}
 
     {#if job.status === 'error'}
-      <p class="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+      <p
+        class="mt-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+      >
+        <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
         {job.error}
       </p>
     {/if}

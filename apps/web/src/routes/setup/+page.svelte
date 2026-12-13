@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { ArrowRight, Link2, RefreshCw, Save } from '@lucide/svelte';
+
   interface State {
     hasCredentials: boolean;
     connected: boolean;
@@ -86,8 +88,9 @@
 
   <button
     type="submit"
-    class="rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+    class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
   >
+    <Save size={16} aria-hidden="true" />
     Save credentials
   </button>
 </form>
@@ -105,16 +108,23 @@
     <div class="mt-4 flex gap-3">
       <a
         href="/setup/authorize"
-        class="rounded-lg border border-accent/40 px-4 py-2 text-sm text-accent transition hover:bg-accent/10"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 px-4 py-2 text-sm text-accent transition hover:bg-accent/10"
       >
-        {data.state.connected ? 'Reconnect Tidal' : 'Connect Tidal'}
+        {#if data.state.connected}
+          <RefreshCw size={14} aria-hidden="true" />
+          Reconnect Tidal
+        {:else}
+          <Link2 size={14} aria-hidden="true" />
+          Connect Tidal
+        {/if}
       </a>
       {#if data.state.connected}
         <a
           href="/setup/playlist"
-          class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90"
         >
           Continue
+          <ArrowRight size={14} aria-hidden="true" />
         </a>
       {/if}
     </div>

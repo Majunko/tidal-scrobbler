@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { Check, CircleCheck, LoaderCircle, X } from '@lucide/svelte';
 
   interface Candidate {
     id: string;
@@ -47,9 +48,14 @@
 </p>
 
 {#if data.items.length === 0}
-  <div class="mt-8 rounded-xl border border-line bg-panel p-6 text-sm text-muted">
-    Nothing to review. <a class="text-accent underline" href="/import">Import a list</a> to fill the
-    queue.
+  <div
+    class="mt-8 flex items-start gap-3 rounded-xl border border-line bg-panel p-6 text-sm text-muted"
+  >
+    <CircleCheck size={18} class="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+    <p>
+      Nothing to review. <a class="text-accent underline" href="/import">Import a list</a> to fill the
+      queue.
+    </p>
   </div>
 {:else}
   <ul class="mt-8 space-y-5">
@@ -83,10 +89,28 @@
                   {candidate.artists.join(', ') || 'unknown artist'}
                 </span>
               </span>
-              <span class="text-xs {candidate.titleOk ? 'text-accent' : 'text-red-400'}">
+              <span
+                class="inline-flex items-center gap-1 text-xs {candidate.titleOk
+                  ? 'text-accent'
+                  : 'text-red-400'}"
+              >
+                {#if candidate.titleOk}
+                  <Check size={12} aria-hidden="true" />
+                {:else}
+                  <X size={12} aria-hidden="true" />
+                {/if}
                 title {candidate.titleOk ? 'OK' : 'NO'}
               </span>
-              <span class="text-xs {candidate.artistOk ? 'text-accent' : 'text-red-400'}">
+              <span
+                class="inline-flex items-center gap-1 text-xs {candidate.artistOk
+                  ? 'text-accent'
+                  : 'text-red-400'}"
+              >
+                {#if candidate.artistOk}
+                  <Check size={12} aria-hidden="true" />
+                {:else}
+                  <X size={12} aria-hidden="true" />
+                {/if}
                 artist {candidate.artistOk ? 'OK' : 'NO'}
               </span>
             </label>
@@ -96,17 +120,29 @@
             <button
               type="submit"
               disabled={busy !== null}
-              class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busy === `${item.id}:pick` ? 'Adding…' : 'Use selected'}
+              {#if busy === `${item.id}:pick`}
+                <LoaderCircle size={14} class="animate-spin" aria-hidden="true" />
+                Adding…
+              {:else}
+                <Check size={14} aria-hidden="true" />
+                Use selected
+              {/if}
             </button>
             <button
               type="submit"
               formaction="?/dismiss"
               disabled={busy !== null}
-              class="rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busy === `${item.id}:dismiss` ? 'Dismissing…' : 'Dismiss'}
+              {#if busy === `${item.id}:dismiss`}
+                <LoaderCircle size={14} class="animate-spin" aria-hidden="true" />
+                Dismissing…
+              {:else}
+                <X size={14} aria-hidden="true" />
+                Dismiss
+              {/if}
             </button>
           </div>
         </form>
