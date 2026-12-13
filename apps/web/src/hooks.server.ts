@@ -17,7 +17,7 @@ const isPublic = (path: string): boolean =>
 // every dynamic response, including ones they fetch directly.
 const RESPONSE_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai',
-  'Referrer-Policy': 'no-referrer',
+  'Referrer-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
 } as const;

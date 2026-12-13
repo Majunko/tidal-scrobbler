@@ -44,10 +44,15 @@ The web app is marked as non-indexable in three layers:
 - `apps/web/static/robots.txt` disallows every crawler and lists the main AI
   training and answer-engine bots explicitly.
 - `apps/web/src/app.html` adds `<meta name="robots" content="noindex, ...">`
-  (plus Google/Bing variants) and `referrer: no-referrer`.
+  (plus Google/Bing variants) and `referrer: same-origin`.
 - `apps/web/src/hooks.server.ts` sends `X-Robots-Tag`, `Referrer-Policy:
-  no-referrer`, `X-Content-Type-Options` and `X-Frame-Options` on every dynamic
+  same-origin`, `X-Content-Type-Options` and `X-Frame-Options` on every dynamic
   response.
+
+`Referrer-Policy: same-origin` is deliberate: it keeps the referrer away from
+other sites, but unlike `no-referrer`, Chromium/Brave still send a real `Origin`
+header on same-origin form POSTs. With `no-referrer`, those browsers send
+`Origin: null` and SvelteKit rejects the form as cross-site.
 
 This keeps compliant search engines and AI crawlers from indexing the app, but
 it does **not** hide a public URL from humans or scanners. A subdomain with a
