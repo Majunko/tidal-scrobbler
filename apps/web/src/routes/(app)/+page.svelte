@@ -2,12 +2,12 @@
   import {
     ArrowRight,
     ClipboardCheck,
+    History,
     Info,
     ListMusic,
     LoaderCircle,
     Pencil,
     Sparkles,
-    Trash2,
     TriangleAlert,
   } from '@lucide/svelte';
   import JobProgress from '../../lib/components/JobProgress.svelte';
@@ -72,10 +72,10 @@
       icon={ListMusic}
     />
     <StatCard
-      label="Would remove"
-      value={null}
-      suffix="listened or duplicated"
-      icon={Trash2}
+      label="Tracks history"
+      value={data.history}
+      suffix="listened tracks"
+      icon={History}
     />
     <StatCard
       label="Needs review"
@@ -92,10 +92,10 @@
       icon={ListMusic}
     />
     <StatCard
-      label="Would remove"
-      value={remote.toRemove}
-      suffix="listened or duplicated"
-      icon={Trash2}
+      label="Tracks history"
+      value={data.history}
+      suffix="listened tracks"
+      icon={History}
     />
     <StatCard
       label="Needs review"
@@ -108,15 +108,15 @@
 </div>
 
 <p class="mt-3 text-xs text-muted">
-  {data.history.toLocaleString('en-US')} tracks in history
   {#if data.latest}
-    · last listen <LocalTime iso={data.latest.date} />
+    Last listen <LocalTime iso={data.latest.date} />
   {/if}
   {#await data.remote then remote}
     {#if remote.updatedAt}
-      · playlist stats updated <LocalTime iso={remote.updatedAt} format="time" />
+      {data.latest ? '· ' : ''}playlist stats updated
+      <LocalTime iso={remote.updatedAt} format="time" />
     {/if}
-    {#if remote.throttled}· cached{/if}
+    {#if remote.throttled}{data.latest || remote.updatedAt ? '· ' : ''}cached{/if}
   {/await}
 </p>
 
@@ -128,6 +128,17 @@
         <p class="mt-1 text-sm text-muted">
           Imports new listens, then removes tracks you have already heard and duplicates.
         </p>
+        {#await data.remote then remote}
+          {#if remote.toRemove !== null}
+            <p class="mt-2 text-xs text-muted">
+              {remote.toRemove === 0
+                ? 'Nothing to remove.'
+                : `Would remove ${remote.toRemove.toLocaleString('en-US')} listened or duplicated ${
+                    remote.toRemove === 1 ? 'track' : 'tracks'
+                  }.`}
+            </p>
+          {/if}
+        {/await}
       </div>
 
       <form method="POST" action="?/cleanup">

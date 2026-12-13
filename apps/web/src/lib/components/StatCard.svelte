@@ -25,7 +25,9 @@
     {/if}
     {label}
   </p>
-  <p class="mt-2 text-3xl font-semibold tabular-nums">{value ?? '—'}</p>
+  <p class="mt-2 text-3xl font-semibold tabular-nums">
+    {value === null ? '—' : value.toLocaleString('en-US')}
+  </p>
   <p class="mt-1 text-xs text-muted">{suffix}</p>
 {/snippet}
 
