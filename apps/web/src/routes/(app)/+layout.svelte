@@ -17,7 +17,7 @@
 
   /** Muted links turn into a soft pill for the current section. */
   const linkClass = (href: string): string =>
-    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 transition ${
+    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 transition sm:px-2.5 ${
       isActive(href)
         ? 'bg-panel text-slate-100'
         : 'text-muted hover:bg-panel/60 hover:text-slate-200'
@@ -29,9 +29,9 @@
     class="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur supports-[backdrop-filter]:bg-ink/70"
   >
     <div
-      class="mx-auto grid max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-6 py-3"
+      class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3 sm:flex-nowrap"
     >
-      <div class="flex items-center gap-3">
+      <div class="mr-auto flex items-center gap-3 whitespace-nowrap sm:mr-0">
         <a href="/" class="font-semibold tracking-tight transition hover:text-accent">
           tidal-scrobbler
         </a>
@@ -43,7 +43,7 @@
       </div>
 
       <nav
-        class="-mx-1 flex items-center gap-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="order-last flex w-full flex-wrap items-center justify-between gap-1 text-[13px] sm:order-none sm:w-auto sm:flex-nowrap sm:justify-start sm:text-sm"
         aria-label="Main"
       >
         <a href="/" class={linkClass('/')} aria-current={isActive('/') ? 'page' : undefined}>
