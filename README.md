@@ -130,6 +130,11 @@ individual icon (`import { Settings } from '@lucide/svelte'`), never the
 namespace, and mark decorative SVGs with `aria-hidden="true"`; the accessible
 name goes on the button or link.
 
+Privacy: the app ships `robots.txt`, `noindex` meta tags and `X-Robots-Tag`
+headers so search engines and AI crawlers do not index it. That stops compliant
+crawlers, not humans: see `docs/DEPLOY.md` for the remaining exposure (TLS
+Certificate Transparency logs, public URLs) and the access-proxy options.
+
 Demo mode, with sample data and without touching your account:
 
 ```bash

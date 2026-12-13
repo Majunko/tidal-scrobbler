@@ -37,6 +37,25 @@ real account, so it is not exposed to the local network by default. If you want
 to access it from another device, change it to `3000:3000` and make sure a
 password is configured.
 
+## Search engines, AI crawlers and privacy
+
+The web app is marked as non-indexable in three layers:
+
+- `apps/web/static/robots.txt` disallows every crawler and lists the main AI
+  training and answer-engine bots explicitly.
+- `apps/web/src/app.html` adds `<meta name="robots" content="noindex, ...">`
+  (plus Google/Bing variants) and `referrer: no-referrer`.
+- `apps/web/src/hooks.server.ts` sends `X-Robots-Tag`, `Referrer-Policy:
+  no-referrer`, `X-Content-Type-Options` and `X-Frame-Options` on every dynamic
+  response.
+
+This keeps compliant search engines and AI crawlers from indexing the app, but
+it does **not** hide a public URL from humans or scanners. A subdomain with a
+public TLS certificate appears in Certificate Transparency logs; if the hostname
+itself must stay private, use a wildcard certificate, a Cloudflare Tunnel with
+Access, a VPN, or an IP allowlist. The app login protects the content, not the
+hostname.
+
 ## PostgreSQL / Supabase (optional)
 
 SQLite is still the default. To use self-hosted PostgreSQL or Supabase, set the

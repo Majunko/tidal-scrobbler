@@ -12,6 +12,23 @@ const PUBLIC_PREFIXES = ['/login', '/healthz'];
 const isPublic = (path: string): boolean =>
   PUBLIC_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 
+// Keep this instance out of search engines and AI crawlers. `robots.txt` and
+// the <meta> tags in app.html cover cooperative crawlers; this header covers
+// every dynamic response, including ones they fetch directly.
+const RESPONSE_HEADERS = {
+  'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+} as const;
+
+const withNoIndex = (response: Response): Response => {
+  for (const [name, value] of Object.entries(RESPONSE_HEADERS)) {
+    response.headers.set(name, value);
+  }
+  return response;
+};
+
 export const handle: Handle = async ({ event, resolve }) => {
   const config = loadWebConfig();
   const path = event.url.pathname;
@@ -20,7 +37,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // The health endpoint reports the database state itself; do not block it
   // behind the login/setup flow (a monitor must be able to see a 503).
-  if (path === '/healthz') return resolve(event);
+  if (path === '/healthz') return withNoIndex(await resolve(event));
 
   // Demo instances are public and must never touch the data volume through the
   // setup/settings flows.
@@ -35,7 +52,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     ) {
       throw redirect(303, '/');
     }
-    return resolve(event);
+    return withNoIndex(await resolve(event));
   }
 
   let needsSetup = false;
@@ -68,9 +85,11 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
   } catch (error) {
     console.error('Database unavailable:', (error as Error).message);
-    return new Response(
-      'Database unavailable. Check the server log and the database connection.\n',
-      { status: 503, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } },
+    return withNoIndex(
+      new Response('Database unavailable. Check the server log and the database connection.\n', {
+        status: 503,
+        headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' },
+      }),
     );
   }
 
@@ -81,18 +100,18 @@ export const handle: Handle = async ({ event, resolve }) => {
     // log by the time the first-run page asks for it.
     setupToken(config);
     if (path !== '/first-run') throw redirect(303, '/first-run');
-    return resolve(event);
+    return withNoIndex(await resolve(event));
   }
 
   if (path === '/first-run') throw redirect(303, '/');
 
   if (!authenticated && !isPublic(path)) {
     if (path.startsWith('/api/')) {
-      return new Response('Unauthorized', { status: 401 });
+      return withNoIndex(new Response('Unauthorized', { status: 401 }));
     }
     const next = `${path}${event.url.search}`;
     throw redirect(303, `/login?next=${encodeURIComponent(next)}`);
   }
 
-  return resolve(event);
+  return withNoIndex(await resolve(event));
 };
