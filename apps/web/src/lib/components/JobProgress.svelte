@@ -364,7 +364,7 @@
               <li class="flex items-center justify-between gap-3 rounded px-2 py-1 text-sm">
                 <span class="min-w-0 flex-1 truncate">
                   {track.name}
-                  <span class="text-muted">— {track.artist}</span>
+                  <span class="text-muted">- {track.artist}</span>
                 </span>
                 <span class="flex shrink-0 items-center gap-1">
                   <span
