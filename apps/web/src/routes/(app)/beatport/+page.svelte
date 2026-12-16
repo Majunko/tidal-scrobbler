@@ -17,6 +17,7 @@
       mode: 'demo' | 'live';
       configured: boolean;
       urls: string;
+      reviewCount: number;
       job: JobView | null;
     };
     form: { error?: string; success?: string } | null;
@@ -159,7 +160,7 @@
       Progress
     </h2>
     <JobProgress initial={data.job} />
-    {#if data.job.status !== 'running'}
+    {#if data.job.status !== 'running' && data.reviewCount > 0}
       <a href="/review" class="mt-5 inline-flex items-center gap-1.5 text-sm text-accent underline">
         Open the review queue
         <ArrowRight size={14} aria-hidden="true" />

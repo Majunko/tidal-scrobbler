@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   beatportLine,
+  beatportTrackKey,
   chunkArray,
   classifyLines,
   dedupeBeatportTracks,
@@ -14,13 +15,15 @@ import {
   sortArtistString,
   type BeatportClient,
   type BeatportTrack,
+  type ClassifiedLine,
   type HistorySourceConfig,
   type ParsedTrackLine,
   type PlaylistSong,
   type Storage,
   type TidalPort,
+  type TrackDetails,
 } from '@tidal/core';
-import type { BeatportJobResult, CleanupTrackDetail } from '../job-types';
+import type { BeatportJobResult, BeatportTrackDetail, CleanupTrackDetail } from '../job-types';
 import { dismissListenedReviewItems } from './review';
 import { dashboardStats } from './stats';
 
@@ -81,6 +84,7 @@ interface JobContext {
 
 const MAX_JOBS = 20;
 const REMOVE_BATCH_SIZE = 20;
+const MAX_TRACK_DETAILS = 500;
 const jobs = new Map<string, JobSnapshot>();
 const listeners = new Map<string, Set<(snapshot: JobSnapshot) => void>>();
 let activeJobId: string | null = null;
@@ -286,7 +290,7 @@ export const startCleanup = (options: StartCleanupOptions): JobSnapshot =>
         a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
         a.artist.localeCompare(b.artist, undefined, { sensitivity: 'base' }),
     );
-    const tracks = allTracks.slice(0, 500);
+    const tracks = allTracks.slice(0, MAX_TRACK_DETAILS);
 
     set({
       phase: 'removing',
@@ -445,6 +449,14 @@ export const startBeatportJob = (options: StartBeatportOptions): JobSnapshot =>
       throw new Error('Could not fetch any Beatport list. Check the login and the URLs.');
     }
 
+    const occurrences = new Map<string, number>();
+    for (const list of lists) {
+      for (const track of list) {
+        const key = beatportTrackKey(track);
+        occurrences.set(key, (occurrences.get(key) ?? 0) + 1);
+      }
+    }
+
     const { tracks, duplicates } = dedupeBeatportTracks(lists);
 
     set({
@@ -467,66 +479,97 @@ export const startBeatportJob = (options: StartBeatportOptions): JobSnapshot =>
       playlist,
     });
 
-    if (!pending.length) {
-      return {
-        urls: genres.length,
-        failed,
-        fetched: tracks.length,
-        duplicates,
-        listened: listened.length,
-        onPlaylist: onPlaylist.length,
-        pending: 0,
-        imported: 0,
-        review: 0,
-        notfound: 0,
-        added: 0,
-        alreadyPresent: 0,
-      };
-    }
-
-    const lines: ParsedTrackLine[] = pending.map((track) => {
-      const line = beatportLine(track);
-      return { name: track.name, artist: track.artist.join(', '), line };
-    });
-
-    set({
-      phase: 'searching',
-      message: `Searching ${lines.length} track(s) on Tidal…`,
-      done: 0,
-      total: lines.length,
-    });
-
-    const { items } = await classifyLines({
-      tidal,
-      lines,
-      onProgress: (done, total, line) => set({ phase: 'searching', done, total, message: line }),
-    });
-
-    await storage.insertImportItems(
-      randomUUID(),
-      items.map((item) => ({
-        line: item.line,
-        status: item.status,
-        tidalId: item.tidalId,
-        candidates: JSON.stringify(item.candidates),
-      })),
-    );
-
-    const importedLines = items.filter((item) => item.status === 'imported' && item.tidalId);
-    const importedIds = [...new Set(importedLines.map((item) => String(item.tidalId)))];
-    const existing = await tidal.getPlaylistTrackIds(playlistId);
-    const toAdd = importedIds.filter((id) => !existing.has(id));
-
+    let items: ClassifiedLine[] = [];
+    let importedIds: string[] = [];
+    let toAdd: string[] = [];
     let added = 0;
-    if (toAdd.length) {
-      set({
-        phase: 'removing',
-        message: 'Adding matches to the playlist…',
-        done: 0,
-        total: toAdd.length,
+    let importedDetails: TrackDetails[] = [];
+
+    if (pending.length) {
+      const lines: ParsedTrackLine[] = pending.map((track) => {
+        const line = beatportLine(track);
+        return { name: track.name, artist: track.artist.join(', '), line };
       });
-      added = (await tidal.addToPlaylist(playlistId, toAdd)).added;
+
+      set({
+        phase: 'searching',
+        message: `Searching ${lines.length} track(s) on Tidal…`,
+        done: 0,
+        total: lines.length,
+      });
+
+      const classified = await classifyLines({
+        tidal,
+        lines,
+        onProgress: (done, total, line) => set({ phase: 'searching', done, total, message: line }),
+      });
+      items = classified.items;
+
+      await storage.insertImportItems(
+        randomUUID(),
+        items.map((item) => ({
+          line: item.line,
+          status: item.status,
+          tidalId: item.tidalId,
+          candidates: JSON.stringify(item.candidates),
+        })),
+      );
+
+      const importedLines = items.filter((item) => item.status === 'imported' && item.tidalId);
+      importedIds = [...new Set(importedLines.map((item) => String(item.tidalId)))];
+      const existing = await tidal.getPlaylistTrackIds(playlistId);
+      toAdd = importedIds.filter((id) => !existing.has(id));
+
+      if (toAdd.length) {
+        set({
+          phase: 'removing',
+          message: 'Adding matches to the playlist…',
+          done: 0,
+          total: toAdd.length,
+        });
+        added = (await tidal.addToPlaylist(playlistId, toAdd)).added;
+      }
+
+      importedDetails = importedIds.length ? await tidal.getTracks(importedIds) : [];
     }
+
+    const addedSet = new Set(toAdd);
+    const onPlaylistKeys = new Set(onPlaylist.map(beatportTrackKey));
+    const listenedKeys = new Set(listened.map(beatportTrackKey));
+    const itemByLine = new Map(items.map((item) => [item.line, item] as const));
+    const detailById = new Map(importedDetails.map((track) => [track.id, track]));
+
+    const allTrackDetails: BeatportTrackDetail[] = tracks.map((track) => {
+      const key = beatportTrackKey(track);
+      const duplicate = (occurrences.get(key) ?? 1) > 1;
+      let name = track.name;
+      let artist = track.artist.join(', ');
+      let status: BeatportTrackDetail['status'];
+
+      if (onPlaylistKeys.has(key)) {
+        status = 'onPlaylist';
+      } else if (listenedKeys.has(key)) {
+        status = 'listened';
+      } else {
+        const item = itemByLine.get(beatportLine(track));
+        if (item?.status === 'review') {
+          status = 'review';
+        } else if (item?.status === 'imported' && item.tidalId) {
+          const id = String(item.tidalId);
+          status = addedSet.has(id) ? 'added' : 'alreadyPresent';
+          const detail = detailById.get(id);
+          if (detail) {
+            name = detail.fullTitle;
+            artist = joinArtists(detail.artists);
+          }
+        } else {
+          status = 'notfound';
+        }
+      }
+
+      return { name, artist, status, duplicate };
+    });
+    const trackDetails = allTrackDetails.slice(0, MAX_TRACK_DETAILS);
 
     return {
       urls: genres.length,
@@ -541,5 +584,7 @@ export const startBeatportJob = (options: StartBeatportOptions): JobSnapshot =>
       notfound: items.filter((item) => item.status === 'notfound').length,
       added,
       alreadyPresent: importedIds.length - toAdd.length,
+      tracks: trackDetails,
+      tracksTruncated: allTrackDetails.length > trackDetails.length,
     };
   });

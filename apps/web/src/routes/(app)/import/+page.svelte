@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { ArrowRight, CircleCheck, ClipboardCheck, LoaderCircle, Search, SearchX } from '@lucide/svelte';
+  import { ArrowRight, LoaderCircle, Search } from '@lucide/svelte';
   import JobProgress from '../../../lib/components/JobProgress.svelte';
   import type { JobView } from '../../../lib/job-types';
 
   interface Props {
     data: {
       mode: 'demo' | 'live';
-      counts: { review: number; imported: number; notfound: number };
+      reviewCount: number;
       job: JobView | null;
     };
     form: { error?: string } | null;
@@ -26,21 +26,6 @@
   One track per line as <code class="rounded bg-panel px-1.5 py-0.5">Name - Artist</code>. Tracks
   with a single unambiguous match are added to the playlist; the rest land in the review queue.
 </p>
-
-<div class="mt-6 flex flex-wrap gap-4 text-sm">
-  <a href="/review" class="inline-flex items-center gap-1.5 text-accent underline">
-    <ClipboardCheck size={15} aria-hidden="true" />
-    Needs review: {data.counts.review}
-  </a>
-  <span class="inline-flex items-center gap-1.5 text-muted">
-    <CircleCheck size={15} aria-hidden="true" />
-    Imported: {data.counts.imported}
-  </span>
-  <span class="inline-flex items-center gap-1.5 text-muted">
-    <SearchX size={15} aria-hidden="true" />
-    Not found: {data.counts.notfound}
-  </span>
-</div>
 
 <form method="POST" action="?/start" enctype="multipart/form-data" class="mt-8 space-y-4">
   <label class="block">
@@ -86,9 +71,9 @@
   <section class="mt-8 rounded-xl border border-line bg-panel p-6">
     <h2 class="text-lg font-medium">Search progress</h2>
     <JobProgress initial={data.job} />
-    {#if data.job.status !== 'running' && data.counts.review > 0}
+    {#if data.job.status !== 'running' && data.reviewCount > 0}
       <a href="/review" class="mt-5 inline-flex items-center gap-1.5 text-sm text-accent underline">
-        Review {data.counts.review} ambiguous track(s)
+        Review {data.reviewCount} ambiguous track(s)
         <ArrowRight size={14} aria-hidden="true" />
       </a>
     {/if}

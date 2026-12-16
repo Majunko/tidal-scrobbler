@@ -21,6 +21,7 @@ export const load: PageServerLoad = async ({ url }) => {
     mode: config.demoMode ? ('demo' as const) : ('live' as const),
     configured: Boolean(await getBeatportCredentials(ctx)),
     urls: (await loadBeatportUrls(ctx)).join('\n'),
+    reviewCount: await ctx.storage.countImportItems('review'),
     job: requested ? getJobSnapshot(requested) : getActiveJobSnapshot(),
   };
 };

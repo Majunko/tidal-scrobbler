@@ -38,6 +38,22 @@ export interface ImportJobResult {
   alreadyPresent: number;
 }
 
+export type BeatportTrackStatus =
+  | 'added'
+  | 'alreadyPresent'
+  | 'listened'
+  | 'onPlaylist'
+  | 'review'
+  | 'notfound';
+
+export interface BeatportTrackDetail {
+  name: string;
+  artist: string;
+  status: BeatportTrackStatus;
+  /** True when the same track appeared in more than one Beatport list. */
+  duplicate: boolean;
+}
+
 export interface BeatportJobResult {
   /** Genre lists requested. */
   urls: number;
@@ -58,6 +74,10 @@ export interface BeatportJobResult {
   notfound: number;
   added: number;
   alreadyPresent: number;
+  /** Every unique Beatport track with its outcome, for the details panel. */
+  tracks: BeatportTrackDetail[];
+  /** True when the list was capped for transport size. */
+  tracksTruncated: boolean;
 }
 
 /** Shape sent over SSE and embedded in the page data. */

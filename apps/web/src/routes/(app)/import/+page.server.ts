@@ -1,7 +1,7 @@
 import { createDemoTidalClient, parseTrackLine } from '@tidal/core';
 import { fail, redirect } from '@sveltejs/kit';
 import { loadWebConfig } from '../../../lib/server/config';
-import { getDemoContext, getLiveStorage } from '../../../lib/server/database';
+import { getDemoContext } from '../../../lib/server/database';
 import { getActiveJobSnapshot, getJobSnapshot, startImportList } from '../../../lib/server/jobs';
 import { createSettingsContext, createTidalClientFor } from '../../../lib/server/settings';
 import type { Actions, PageServerLoad } from './$types';
@@ -14,16 +14,10 @@ const parseList = (text: string) =>
 
 export const load: PageServerLoad = async ({ url }) => {
   const config = loadWebConfig();
-  const storage = config.demoMode ? (await getDemoContext()).storage : await getLiveStorage();
   const requested = url.searchParams.get('job');
 
   return {
     mode: config.demoMode ? ('demo' as const) : ('live' as const),
-    counts: {
-      review: await storage.countImportItems('review'),
-      imported: await storage.countImportItems('imported'),
-      notfound: await storage.countImportItems('notfound'),
-    },
     job: requested ? getJobSnapshot(requested) : getActiveJobSnapshot(),
   };
 };

@@ -4,6 +4,7 @@
   import { jobPercent } from '../job-progress';
   import type {
     BeatportJobResult,
+    BeatportTrackStatus,
     CleanupJobResult,
     ImportJobResult,
     JobView,
@@ -114,6 +115,69 @@
       if (trackFilter === 'duplicate') return track.duplicate;
       if (trackFilter === 'both') return track.listened && track.duplicate;
       return true;
+    }),
+  );
+
+  const beatportStatusLabels: Record<BeatportTrackStatus, string> = {
+    added: 'Added',
+    alreadyPresent: 'Already there',
+    listened: 'Already listened',
+    onPlaylist: 'On the playlist',
+    review: 'Needs review',
+    notfound: 'Not found',
+  };
+
+  const beatportStatusClasses: Record<BeatportTrackStatus, string> = {
+    added: 'border-accent/40 bg-accent/10 text-accent',
+    alreadyPresent: 'border-line text-muted',
+    listened: 'border-accent/40 bg-accent/10 text-accent',
+    onPlaylist: 'border-line text-muted',
+    review: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
+    notfound: 'border-red-500/30 bg-red-500/10 text-red-300',
+  };
+
+  type BeatportFilter = 'all' | BeatportTrackStatus | 'duplicates';
+  let beatportFilter = $state<BeatportFilter>('all');
+
+  const beatportTracks = $derived(beatportResult?.tracks ?? []);
+  const beatportCounts = $derived({
+    all: beatportTracks.length,
+    added: beatportTracks.filter((track) => track.status === 'added').length,
+    alreadyPresent: beatportTracks.filter((track) => track.status === 'alreadyPresent').length,
+    listened: beatportTracks.filter((track) => track.status === 'listened').length,
+    onPlaylist: beatportTracks.filter((track) => track.status === 'onPlaylist').length,
+    duplicates: beatportTracks.filter((track) => track.duplicate).length,
+    review: beatportTracks.filter((track) => track.status === 'review').length,
+    notfound: beatportTracks.filter((track) => track.status === 'notfound').length,
+  });
+  const beatportFilters = $derived(
+    [
+      { value: 'all' as const, label: 'All', count: beatportCounts.all },
+      { value: 'added' as const, label: 'Added', count: beatportCounts.added },
+      {
+        value: 'alreadyPresent' as const,
+        label: 'Already there',
+        count: beatportCounts.alreadyPresent,
+      },
+      { value: 'listened' as const, label: 'Already listened', count: beatportCounts.listened },
+      {
+        value: 'onPlaylist' as const,
+        label: 'On the playlist',
+        count: beatportCounts.onPlaylist,
+      },
+      { value: 'duplicates' as const, label: 'Duplicates', count: beatportCounts.duplicates },
+      { value: 'review' as const, label: 'Needs review', count: beatportCounts.review },
+      { value: 'notfound' as const, label: 'Not found', count: beatportCounts.notfound },
+    ].filter((option, index) => index === 0 || option.count > 0),
+  );
+  const activeBeatportFilter = $derived(
+    beatportFilters.some((option) => option.value === beatportFilter) ? beatportFilter : 'all',
+  );
+  const visibleBeatportTracks = $derived(
+    beatportTracks.filter((track) => {
+      if (activeBeatportFilter === 'all') return true;
+      if (activeBeatportFilter === 'duplicates') return track.duplicate;
+      return track.status === activeBeatportFilter;
     }),
   );
 </script>
@@ -267,13 +331,68 @@
         {/if}
         <div><dt class="text-muted">Already listened</dt><dd class="tabular-nums">{beatportResult.listened}</dd></div>
         <div><dt class="text-muted">On the playlist</dt><dd class="tabular-nums">{beatportResult.onPlaylist}</dd></div>
-        <div><dt class="text-muted">To import</dt><dd class="tabular-nums">{beatportResult.pending}</dd></div>
-        <div><dt class="text-muted">Imported</dt><dd class="tabular-nums">{beatportResult.imported}</dd></div>
-        <div><dt class="text-muted">Needs review</dt><dd class="tabular-nums">{beatportResult.review}</dd></div>
-        <div><dt class="text-muted">Not found</dt><dd class="tabular-nums">{beatportResult.notfound}</dd></div>
         <div><dt class="text-muted">Added</dt><dd class="tabular-nums">{beatportResult.added}</dd></div>
         <div><dt class="text-muted">Already there</dt><dd class="tabular-nums">{beatportResult.alreadyPresent}</dd></div>
+        <div><dt class="text-muted">Needs review</dt><dd class="tabular-nums">{beatportResult.review}</dd></div>
+        <div><dt class="text-muted">Not found</dt><dd class="tabular-nums">{beatportResult.notfound}</dd></div>
       </dl>
+
+      {#if beatportResult.tracks.length > 0}
+        <details class="mt-5 rounded-xl border border-line bg-ink/20 p-4">
+          <summary class="cursor-pointer text-sm text-slate-300">
+            Show {beatportResult.tracks.length} Beatport track(s)
+          </summary>
+
+          <div class="mt-4 flex flex-wrap gap-2">
+            {#each beatportFilters as option (option.value)}
+              <button
+                type="button"
+                onclick={() => (beatportFilter = option.value)}
+                aria-pressed={activeBeatportFilter === option.value}
+                class="rounded-full border px-3 py-1 text-xs transition {activeBeatportFilter === option.value
+                  ? 'border-accent/60 bg-accent/10 text-accent'
+                  : 'border-line text-muted hover:text-slate-200'}"
+              >
+                {option.label}
+                <span class="tabular-nums">{option.count}</span>
+              </button>
+            {/each}
+          </div>
+
+          <ul class="scroll-thin mt-3 max-h-64 space-y-1 overflow-y-auto pr-1">
+            {#each visibleBeatportTracks as track}
+              <li class="flex items-center justify-between gap-3 rounded px-2 py-1 text-sm">
+                <span class="min-w-0 flex-1 truncate">
+                  {track.name}
+                  <span class="text-muted">— {track.artist}</span>
+                </span>
+                <span class="flex shrink-0 items-center gap-1">
+                  <span
+                    class="rounded-full border px-2 py-0.5 text-[11px] {beatportStatusClasses[
+                      track.status
+                    ]}"
+                  >
+                    {beatportStatusLabels[track.status]}
+                  </span>
+                  {#if track.duplicate}
+                    <span
+                      class="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-300"
+                    >
+                      Duplicate
+                    </span>
+                  {/if}
+                </span>
+              </li>
+            {:else}
+              <li class="px-2 py-1 text-sm text-muted">No tracks in this group.</li>
+            {/each}
+          </ul>
+
+          {#if beatportResult.tracksTruncated}
+            <p class="mt-2 text-xs text-muted">Showing the first 500 Beatport tracks.</p>
+          {/if}
+        </details>
+      {/if}
     {/if}
 
     {#if job.status === 'error'}
