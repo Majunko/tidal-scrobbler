@@ -39,6 +39,21 @@ suite('postgres storage', () => {
     await expect(storage.ensureSchema()).resolves.toBeUndefined();
   });
 
+  it('enables row level security on the app tables it owns', async () => {
+    const result = await client.query(
+      `SELECT c.relname, c.relrowsecurity
+       FROM pg_class c
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = current_schema()
+         AND c.relname IN ('tracks', 'cursors', 'config', 'secrets', 'import_items')
+         AND pg_get_userbyid(c.relowner) = current_user`,
+    );
+    expect(result.rows).toHaveLength(5);
+    for (const row of result.rows as Array<{ relrowsecurity: boolean }>) {
+      expect(row.relrowsecurity).toBe(true);
+    }
+  });
+
   it('inserts tracks and deduplicates by normalized pair', async () => {
     expect(
       await storage.upsertTracks([

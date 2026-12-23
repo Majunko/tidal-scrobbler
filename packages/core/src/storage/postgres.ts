@@ -37,6 +37,22 @@ const asIso = (value: unknown): string =>
  * connection string. Using the SQL protocol (instead of PostgREST) lets the
  * adapter create its own schema and keeps the same behaviour as SQLite.
  */
+const EXPLICIT_SSL_MODE = /[?&](?:sslmode|ssl)=/i;
+
+/**
+ * TLS is the default when neither the connection string nor the caller picked
+ * a mode: without this, `pg` connects in plaintext unless the URL carries
+ * `sslmode` or `DATABASE_SSL` is set. `DATABASE_SSL=disable` (or
+ * `sslmode=disable`) remains the explicit opt-out for local servers.
+ */
+export const resolvePostgresSsl = (
+  connectionString: string,
+  ssl: PostgresSsl | undefined,
+): PostgresSsl | undefined => {
+  if (ssl !== undefined) return ssl;
+  return EXPLICIT_SSL_MODE.test(connectionString) ? undefined : { rejectUnauthorized: true };
+};
+
 export const createPostgresStorage = ({
   connectionString,
   ssl,
@@ -53,7 +69,7 @@ export const createPostgresStorage = ({
     if (pool) return;
     const next = new pg.Pool({
       connectionString,
-      ssl,
+      ssl: resolvePostgresSsl(connectionString, ssl),
       max: maxConnections,
       connectionTimeoutMillis: 10_000,
       idleTimeoutMillis: 30_000,

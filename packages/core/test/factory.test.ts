@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createStorage, normalizeStorageBackend } from '../src/index.js';
+import { resolvePostgresSsl } from '../src/storage/postgres.js';
 
 describe('normalizeStorageBackend', () => {
   it('defaults to sqlite', () => {
@@ -35,5 +36,26 @@ describe('createStorage', () => {
       databaseUrl: 'postgresql://user:pass@localhost:5432/db',
     });
     expect(storage).toBeDefined();
+  });
+});
+
+describe('resolvePostgresSsl', () => {
+  it('requires TLS with certificate validation when nothing is configured', () => {
+    expect(resolvePostgresSsl('postgresql://user:pass@host:5432/db', undefined)).toEqual({
+      rejectUnauthorized: true,
+    });
+  });
+
+  it('respects an explicit ssl mode in the URL or the caller', () => {
+    expect(
+      resolvePostgresSsl('postgresql://user:pass@host:5432/db?sslmode=disable', undefined),
+    ).toBeUndefined();
+    expect(
+      resolvePostgresSsl('postgresql://user:pass@host:5432/db?sslmode=require', undefined),
+    ).toBeUndefined();
+    expect(resolvePostgresSsl('postgresql://user:pass@host:5432/db', false)).toBe(false);
+    expect(
+      resolvePostgresSsl('postgresql://user:pass@host:5432/db', { rejectUnauthorized: false }),
+    ).toEqual({ rejectUnauthorized: false });
   });
 });
