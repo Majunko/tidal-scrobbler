@@ -3,9 +3,11 @@
     iso: string;
     format?: 'date' | 'time' | 'datetime';
     fallback?: string;
+    /** Include the local timezone name next to the time. */
+    zone?: boolean;
   }
 
-  let { iso, format = 'datetime', fallback = '…' }: Props = $props();
+  let { iso, format = 'datetime', fallback = '…', zone = false }: Props = $props();
 
   // Rendered on the client only: the server does not know the browser timezone,
   // and formatting it there would either be wrong or cause a hydration mismatch.
@@ -23,7 +25,16 @@
     } else if (format === 'date') {
       text = date.toLocaleDateString([], { dateStyle: 'medium' });
     } else {
-      text = date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      text = zone
+        ? date.toLocaleString([], {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZoneName: 'short',
+          })
+        : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
     }
   });
 </script>

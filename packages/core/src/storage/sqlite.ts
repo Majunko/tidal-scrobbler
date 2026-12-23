@@ -8,6 +8,7 @@ import type {
   NewImportItem,
   Storage,
   StoredTrack,
+  TrackHistoryRow,
   TrackRow,
 } from './types.js';
 
@@ -91,6 +92,18 @@ export const createSqliteStorage = ({ path }: SqliteStorageOptions): Storage => 
       .prepare('SELECT artist, album, name, date FROM tracks ORDER BY date DESC LIMIT 1')
       .get();
     return (row as unknown as LatestTrack | undefined) ?? null;
+  };
+
+  const getTrackHistory = async (): Promise<TrackHistoryRow[]> => {
+    const rows = handle()
+      .prepare('SELECT artist, album, name, date FROM tracks ORDER BY date DESC, id DESC')
+      .all() as unknown as TrackHistoryRow[];
+    return rows.map((row) => ({
+      artist: String(row.artist),
+      album: String(row.album),
+      name: String(row.name),
+      date: String(row.date),
+    }));
   };
 
   const trackExists = async (artist: string, name: string): Promise<boolean> => {
@@ -255,6 +268,7 @@ export const createSqliteStorage = ({ path }: SqliteStorageOptions): Storage => 
     upsertTracks,
     getTracks,
     getLatestTrack,
+    getTrackHistory,
     trackExists,
     importCursor,
     setImportCursor,

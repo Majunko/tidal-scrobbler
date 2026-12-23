@@ -74,7 +74,8 @@
     <StatCard
       label="Tracks history"
       value={data.history}
-      suffix="listened tracks"
+      suffix="listened tracks · click to browse"
+      href="/history"
       icon={History}
     />
     <StatCard
@@ -94,7 +95,8 @@
     <StatCard
       label="Tracks history"
       value={data.history}
-      suffix="listened tracks"
+      suffix="listened tracks · click to browse"
+      href="/history"
       icon={History}
     />
     <StatCard

@@ -8,6 +8,7 @@ export type {
   NewImportItem,
   Storage,
   StoredTrack,
+  TrackHistoryRow,
   TrackRow,
 } from './storage/types.js';
 export { createSqliteStorage, type SqliteStorageOptions } from './storage/sqlite.js';
@@ -54,6 +55,7 @@ export type { FetchHistoryResult, HistoryFetchOptions, HistoryTrack } from './hi
 export { fetchLastfmHistory, type LastfmOptions } from './history/lastfm.js';
 export { fetchListenbrainzHistory, type ListenbrainzOptions } from './history/listenbrainz.js';
 export {
+  HISTORY_UPDATED_AT_KEY,
   importHistory,
   type HistorySource,
   type HistorySourceConfig,

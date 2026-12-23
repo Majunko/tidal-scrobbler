@@ -9,6 +9,7 @@ import type {
   NewImportItem,
   Storage,
   StoredTrack,
+  TrackHistoryRow,
   TrackRow,
 } from './types.js';
 
@@ -145,6 +146,18 @@ export const createPostgresStorage = ({
       name: row.name,
       date: asIso(row.date),
     };
+  };
+
+  const getTrackHistory = async (): Promise<TrackHistoryRow[]> => {
+    const result = await handle().query(
+      'SELECT artist, album, name, date FROM tracks ORDER BY date DESC, id DESC',
+    );
+    return (result.rows as Array<Record<string, unknown>>).map((row) => ({
+      artist: String(row.artist),
+      album: String(row.album),
+      name: String(row.name),
+      date: asIso(row.date),
+    }));
   };
 
   const trackExists = async (artist: string, name: string): Promise<boolean> => {
@@ -309,6 +322,7 @@ export const createPostgresStorage = ({
     upsertTracks,
     getTracks,
     getLatestTrack,
+    getTrackHistory,
     trackExists,
     importCursor,
     setImportCursor,

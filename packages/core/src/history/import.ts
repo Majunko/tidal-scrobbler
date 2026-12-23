@@ -31,6 +31,9 @@ export interface ImportHistoryResult {
   cursor: number | null;
 }
 
+/** Config key holding the ISO timestamp of the last import that added tracks. */
+export const HISTORY_UPDATED_AT_KEY = 'history_updated_at';
+
 /**
  * Fetch new listens since the stored cursor and upsert them.
  *
@@ -76,6 +79,9 @@ export const importHistory = async ({
   // Save oldest -> newest so `getLatestTrack()` reflects the real last listen.
   const inserted = await storage.upsertTracks([...result.tracks].reverse());
   onLog(`Inserted ${inserted} new track(s).`);
+  if (inserted > 0) {
+    await storage.setConfig(HISTORY_UPDATED_AT_KEY, new Date().toISOString());
+  }
 
   let cursor: number | null = storedCursor;
   if (result.complete) {

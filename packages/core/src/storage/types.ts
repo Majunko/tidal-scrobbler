@@ -20,6 +20,14 @@ export interface LatestTrack {
   date: string;
 }
 
+/** A stored track with every detail kept in the history table. */
+export interface TrackHistoryRow {
+  artist: string;
+  album: string;
+  name: string;
+  date: string;
+}
+
 /**
  * Storage contract shared by the CLI and the web app.
  *
@@ -35,6 +43,8 @@ export interface Storage {
   upsertTracks(tracks: TrackRow[]): Promise<number>;
   getTracks(): Promise<StoredTrack[]>;
   getLatestTrack(): Promise<LatestTrack | null>;
+  /** Every stored track with album and date, newest listen first. */
+  getTrackHistory(): Promise<TrackHistoryRow[]>;
   trackExists(artist: string, name: string): Promise<boolean>;
 
   /** Last imported timestamp (Unix seconds) for a source, or null. */

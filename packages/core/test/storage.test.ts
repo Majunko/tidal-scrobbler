@@ -87,6 +87,22 @@ describe('queries', () => {
     expect(await storage.getLatestTrack()).toBeNull();
   });
 
+  it('returns the full history with details, newest first', async () => {
+    expect(await storage.getTrackHistory()).toEqual([]);
+
+    await storage.upsertTracks([
+      { name: 'Old', artist: 'A', album: 'First', date: '2020-01-01T00:00:00.000Z' },
+      { name: 'New', artist: 'B', album: 'Second', date: '2026-01-01T00:00:00.000Z' },
+      { name: 'Mid', artist: 'C', date: '2023-01-01T00:00:00.000Z' },
+    ]);
+
+    expect(await storage.getTrackHistory()).toEqual([
+      { name: 'New', artist: 'B', album: 'Second', date: '2026-01-01T00:00:00.000Z' },
+      { name: 'Mid', artist: 'C', album: '', date: '2023-01-01T00:00:00.000Z' },
+      { name: 'Old', artist: 'A', album: 'First', date: '2020-01-01T00:00:00.000Z' },
+    ]);
+  });
+
   it('checks existence using normalized values', async () => {
     await storage.upsertTracks([{ name: 'Strobe', artist: 'deadmau5' }]);
     expect(await storage.trackExists('DEADMAU5', 'strobe')).toBe(true);

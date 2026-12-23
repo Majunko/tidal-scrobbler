@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Storage } from '../src/storage/types.js';
-import { importHistory } from '../src/history/import.js';
+import { HISTORY_UPDATED_AT_KEY, importHistory } from '../src/history/import.js';
 import { fetchLastfmHistory } from '../src/history/lastfm.js';
 import { fetchListenbrainzHistory } from '../src/history/listenbrainz.js';
 
@@ -135,17 +135,34 @@ describe('fetchListenbrainzHistory', () => {
 });
 
 describe('importHistory', () => {
-  const stubStorage = (cursor: number | null) => {
+  const stubStorage = (cursor: number | null, inserted = 0) => {
     const setCalls: number[] = [];
+    const configCalls: Array<[string, string]> = [];
     const storage = {
       importCursor: async () => cursor,
-      upsertTracks: async () => 0,
+      upsertTracks: async () => inserted,
       setImportCursor: async (_source: string, epoch: number) => {
         setCalls.push(epoch);
       },
+      setConfig: async (key: string, value: string) => {
+        configCalls.push([key, value]);
+      },
     } as unknown as Storage;
-    return { storage, setCalls };
+    return { storage, setCalls, configCalls };
   };
+
+  const oneListenFetch = () =>
+    jsonFetch({
+      payload: {
+        count: 1,
+        listens: [
+          {
+            listened_at: 1_700_000_000,
+            track_metadata: { track_name: 'Grey', artist_name: 'Kölsch' },
+          },
+        ],
+      },
+    });
 
   it('does not advance the cursor when the page is empty', async () => {
     const { storage, setCalls } = stubStorage(1_700_000_000);
@@ -183,5 +200,32 @@ describe('importHistory', () => {
     expect(result.complete).toBe(true);
     expect(result.cursor).toBe(1_700_000_000);
     expect(setCalls).toEqual([1_700_000_000]);
+  });
+
+  it('records when new tracks were added to the history', async () => {
+    const { storage, configCalls } = stubStorage(1_600_000_000, 2);
+
+    const result = await importHistory({
+      storage,
+      config: { source: 'listenbrainz', username: 'u' },
+      fetchImpl: oneListenFetch(),
+    });
+
+    expect(result.inserted).toBe(2);
+    expect(configCalls).toHaveLength(1);
+    expect(configCalls[0]![0]).toBe(HISTORY_UPDATED_AT_KEY);
+    expect(configCalls[0]![1]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+
+  it('does not touch the update timestamp when nothing was inserted', async () => {
+    const { storage, configCalls } = stubStorage(1_600_000_000, 0);
+
+    await importHistory({
+      storage,
+      config: { source: 'listenbrainz', username: 'u' },
+      fetchImpl: oneListenFetch(),
+    });
+
+    expect(configCalls).toEqual([]);
   });
 });
