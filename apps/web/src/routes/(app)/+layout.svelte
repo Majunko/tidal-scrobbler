@@ -92,6 +92,13 @@
             <span class="sr-only">, {data.reviewCount} pending</span>
           {/if}
         </a>
+        <a
+          href="/history"
+          class={linkClass('/history')}
+          aria-current={isActive('/history') ? 'page' : undefined}
+        >
+          History
+        </a>
       </nav>
 
       <div class="flex items-center gap-1 text-sm md:ml-auto">
