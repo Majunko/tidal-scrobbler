@@ -1,6 +1,7 @@
 import {
   compareSongsAlreadyListened,
   parseTrackLine,
+  type ImportItemRow,
   type Storage,
   type TidalPort,
   type TrackLike,
@@ -54,10 +55,24 @@ export const dismissImportItem = async (storage: Storage, itemId: number): Promi
   await storage.updateImportItem(itemId, { status: 'dismissed' });
 };
 
+/** The source "Name - Artist" line as a matchable song. */
+const sourceLineSongs = (item: ImportItemRow): TrackLike[] => {
+  const line = parseTrackLine(item.line);
+  return line ? [{ name: line.name, artist: line.artist }] : [];
+};
+
+/** Source line plus every stored Tidal candidate for the item. */
+const itemSongs = (item: ImportItemRow): TrackLike[] => [
+  ...sourceLineSongs(item),
+  ...candidateSongs(item.candidates),
+];
+
 /**
  * After importing new listens, drop review items that no longer need a
  * decision because the user listened to the track. A source line matches
  * through its own "Name - Artist" or through any of its scored candidates.
+ * Not-found items only match through their source line: their candidates are
+ * failed matches, so trusting them could drop the wrong song.
  *
  * One `compareSongsAlreadyListened` pass for the whole queue keeps the cost in
  * line with the cleanup matcher instead of rebuilding the history index per
@@ -69,19 +84,16 @@ export const dismissListenedReviewItems = async (
 ): Promise<number> => {
   if (!history.length) return 0;
 
-  const items = await storage.getImportItems('review');
-  if (!items.length) return 0;
+  const [reviewItems, notfoundItems] = await Promise.all([
+    storage.getImportItems('review'),
+    storage.getImportItems('notfound'),
+  ]);
+  if (!reviewItems.length && !notfoundItems.length) return 0;
 
-  const pending = items
-    .map((item) => {
-      const line = parseTrackLine(item.line);
-      const songs: TrackLike[] = [
-        ...(line ? [{ name: line.name, artist: line.artist }] : []),
-        ...candidateSongs(item.candidates),
-      ];
-      return { item, songs };
-    })
-    .filter((entry) => entry.songs.length > 0);
+  const pending = [
+    ...reviewItems.map((item) => ({ item, songs: itemSongs(item) })),
+    ...notfoundItems.map((item) => ({ item, songs: sourceLineSongs(item) })),
+  ].filter((entry) => entry.songs.length > 0);
 
   if (!pending.length) return 0;
 
@@ -99,4 +111,56 @@ export const dismissListenedReviewItems = async (
     dismissed += 1;
   }
   return dismissed;
+};
+
+/** Items waiting in the review queue: ambiguous picks plus not-found tracks. */
+export const countReviewQueue = async (storage: Storage): Promise<number> => {
+  const [review, notfound] = await Promise.all([
+    storage.countImportItems('review'),
+    storage.countImportItems('notfound'),
+  ]);
+  return review + notfound;
+};
+
+/**
+ * Tracks that already have an open review item (`review` or `notfound`) must
+ * not be searched and inserted again. A dismissed item only blocks the track
+ * when the song already appears in the listening history; a manual dismissal
+ * that was never listened is retried on the next run.
+ */
+export const findTracksAlreadyQueued = async <T extends TrackLike>(
+  storage: Storage,
+  tracks: T[],
+  history: TrackLike[],
+): Promise<T[]> => {
+  if (!tracks.length) return [];
+
+  const [reviewItems, notfoundItems, dismissedItems] = await Promise.all([
+    storage.getImportItems('review'),
+    storage.getImportItems('notfound'),
+    storage.getImportItems('dismissed'),
+  ]);
+  if (!reviewItems.length && !notfoundItems.length && !dismissedItems.length) return [];
+
+  const dismissed = dismissedItems
+    .map((item) => ({ item, songs: itemSongs(item) }))
+    .filter((entry) => entry.songs.length > 0);
+  const listenedDismissed = new Set(
+    compareSongsAlreadyListened(
+      dismissed.flatMap((entry) => entry.songs),
+      history,
+    ),
+  );
+  const dismissedListened = dismissed.filter((entry) =>
+    entry.songs.some((song) => listenedDismissed.has(song)),
+  );
+
+  const blockedSongs: TrackLike[] = [
+    ...reviewItems.flatMap(itemSongs),
+    ...notfoundItems.flatMap(sourceLineSongs),
+    ...dismissedListened.flatMap((entry) => entry.songs),
+  ];
+  if (!blockedSongs.length) return [];
+
+  return compareSongsAlreadyListened(tracks, blockedSongs);
 };

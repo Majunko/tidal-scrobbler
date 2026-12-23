@@ -3,6 +3,7 @@ import { redirect } from '@sveltejs/kit';
 import { loadWebConfig } from '../../lib/server/config';
 import { getDemoContext, resetDemoContext } from '../../lib/server/database';
 import { getActiveJobSnapshot, getJobSnapshot, startCleanup } from '../../lib/server/jobs';
+import { countReviewQueue } from '../../lib/server/review';
 import {
   createSettingsContext,
   createTidalClientFor,
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ url }) => {
     const remote: Promise<RemoteStats> = Promise.resolve({
       playlist: dataset.playlist.length,
       toRemove: plan.toRemove.length,
-      review: await storage.countImportItems('review'),
+      review: await countReviewQueue(storage),
       updatedAt: null,
       throttled: false,
     });
@@ -56,7 +57,7 @@ export const load: PageServerLoad = async ({ url }) => {
       : Promise.resolve({
           playlist: null,
           toRemove: null,
-          review: await ctx.storage.countImportItems('review'),
+          review: await countReviewQueue(ctx.storage),
           updatedAt: null,
           throttled: false,
         });

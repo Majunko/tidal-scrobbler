@@ -24,7 +24,7 @@ import {
   type TrackDetails,
 } from '@tidal/core';
 import type { BeatportJobResult, BeatportTrackDetail, CleanupTrackDetail } from '../job-types';
-import { dismissListenedReviewItems } from './review';
+import { dismissListenedReviewItems, findTracksAlreadyQueued } from './review';
 import { dashboardStats } from './stats';
 
 export type JobKind = 'cleanup' | 'import' | 'beatport';
@@ -60,6 +60,8 @@ export interface ImportJobResult {
   notfound: number;
   added: number;
   alreadyPresent: number;
+  /** Lines skipped because the track already sits in the review queue. */
+  alreadyInReview: number;
 }
 
 export type JobResult = CleanupJobResult | ImportJobResult | BeatportJobResult;
@@ -144,7 +146,8 @@ const describeJobError = (error: unknown): string => {
 const startJob = (
   kind: JobKind,
   runner: (context: JobContext) => Promise<JobResult>,
-): JobSnapshot => {  const running = getActiveJobSnapshot();
+): JobSnapshot => {
+  const running = getActiveJobSnapshot();
   if (running?.status === 'running') return running;
 
   const snapshot: JobSnapshot = {
@@ -338,16 +341,28 @@ export const startImportList = (options: StartImportOptions): JobSnapshot =>
   startJob('import', async ({ update: set }) => {
     const { storage, tidal, playlistId, lines } = options;
 
+    const stored = await storage.getTracks();
+    const history = stored.map((track) => ({
+      name: track.name,
+      artist: sortArtistString(track.artist),
+    }));
+    const lineEntries = lines.map((line) => ({ line, name: line.name, artist: line.artist }));
+    const queued = new Set(
+      (await findTracksAlreadyQueued(storage, lineEntries, history)).map((entry) => entry.line),
+    );
+    const toClassify = lines.filter((line) => !queued.has(line));
+    const alreadyInReview = lines.length - toClassify.length;
+
     set({
       phase: 'searching',
-      message: `Searching ${lines.length} track(s)…`,
+      message: `Searching ${toClassify.length} track(s)…`,
       done: 0,
-      total: lines.length,
+      total: toClassify.length,
     });
 
     const { items } = await classifyLines({
       tidal,
-      lines,
+      lines: toClassify,
       onProgress: (done, total, line) => set({ phase: 'searching', done, total, message: line }),
     });
 
@@ -387,6 +402,7 @@ export const startImportList = (options: StartImportOptions): JobSnapshot =>
       notfound: items.filter((item) => item.status === 'notfound').length,
       added,
       alreadyPresent: importedIds.length - toAdd.length,
+      alreadyInReview,
     };
   });
 
@@ -479,14 +495,25 @@ export const startBeatportJob = (options: StartBeatportOptions): JobSnapshot =>
       playlist,
     });
 
+    const pendingSongs = pending.map((track) => ({
+      track,
+      name: track.name,
+      artist: track.artist.join(', '),
+    }));
+    const queuedTracks = new Set(
+      (await findTracksAlreadyQueued(storage, pendingSongs, history)).map((entry) => entry.track),
+    );
+    const queuedKeys = new Set([...queuedTracks].map(beatportTrackKey));
+    const toSearch = pending.filter((track) => !queuedTracks.has(track));
+
     let items: ClassifiedLine[] = [];
     let importedIds: string[] = [];
     let toAdd: string[] = [];
     let added = 0;
     let importedDetails: TrackDetails[] = [];
 
-    if (pending.length) {
-      const lines: ParsedTrackLine[] = pending.map((track) => {
+    if (toSearch.length) {
+      const lines: ParsedTrackLine[] = toSearch.map((track) => {
         const line = beatportLine(track);
         return { name: track.name, artist: track.artist.join(', '), line };
       });
@@ -550,6 +577,8 @@ export const startBeatportJob = (options: StartBeatportOptions): JobSnapshot =>
         status = 'onPlaylist';
       } else if (listenedKeys.has(key)) {
         status = 'listened';
+      } else if (queuedKeys.has(key)) {
+        status = 'alreadyInReview';
       } else {
         const item = itemByLine.get(beatportLine(track));
         if (item?.status === 'review') {
@@ -578,7 +607,8 @@ export const startBeatportJob = (options: StartBeatportOptions): JobSnapshot =>
       duplicates,
       listened: listened.length,
       onPlaylist: onPlaylist.length,
-      pending: pending.length,
+      alreadyInReview: queuedTracks.size,
+      pending: toSearch.length,
       imported: importedIds.length,
       review: items.filter((item) => item.status === 'review').length,
       notfound: items.filter((item) => item.status === 'notfound').length,

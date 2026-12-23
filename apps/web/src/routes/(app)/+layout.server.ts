@@ -1,6 +1,7 @@
 import { hasStoredPassword } from '../../lib/server/account';
 import { loadWebConfig } from '../../lib/server/config';
 import { getDemoContext, getLiveStorage } from '../../lib/server/database';
+import { countReviewQueue } from '../../lib/server/review';
 
 export const load = async () => {
   const config = loadWebConfig();
@@ -12,6 +13,6 @@ export const load = async () => {
     // from the hash created on /first-run, and either one means "offer logout".
     authEnabled:
       !config.demoMode && (Boolean(config.authPassword) || (await hasStoredPassword(storage))),
-    reviewCount: await storage.countImportItems('review'),
+    reviewCount: await countReviewQueue(storage),
   };
 };

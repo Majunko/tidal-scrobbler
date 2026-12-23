@@ -9,6 +9,7 @@ import {
 } from '../../../lib/server/beatport';
 import { loadWebConfig } from '../../../lib/server/config';
 import { getActiveJobSnapshot, getJobSnapshot, startBeatportJob } from '../../../lib/server/jobs';
+import { countReviewQueue } from '../../../lib/server/review';
 import { createSettingsContext, createTidalClientFor } from '../../../lib/server/settings';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -21,7 +22,7 @@ export const load: PageServerLoad = async ({ url }) => {
     mode: config.demoMode ? ('demo' as const) : ('live' as const),
     configured: Boolean(await getBeatportCredentials(ctx)),
     urls: (await loadBeatportUrls(ctx)).join('\n'),
-    reviewCount: await ctx.storage.countImportItems('review'),
+    reviewCount: await countReviewQueue(ctx.storage),
     job: requested ? getJobSnapshot(requested) : getActiveJobSnapshot(),
   };
 };

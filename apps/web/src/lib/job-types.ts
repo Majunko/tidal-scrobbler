@@ -36,6 +36,8 @@ export interface ImportJobResult {
   notfound: number;
   added: number;
   alreadyPresent: number;
+  /** Lines skipped because the track already sits in the review queue. */
+  alreadyInReview: number;
 }
 
 export type BeatportTrackStatus =
@@ -43,6 +45,7 @@ export type BeatportTrackStatus =
   | 'alreadyPresent'
   | 'listened'
   | 'onPlaylist'
+  | 'alreadyInReview'
   | 'review'
   | 'notfound';
 
@@ -67,6 +70,8 @@ export interface BeatportJobResult {
   listened: number;
   /** Skipped because they are already on the playlist. */
   onPlaylist: number;
+  /** Skipped because they already have an open item in the review queue. */
+  alreadyInReview: number;
   /** Tracks that went to the Tidal search. */
   pending: number;
   imported: number;

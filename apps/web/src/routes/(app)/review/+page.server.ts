@@ -36,13 +36,18 @@ const buildReviewContext = async () => {
 export const load: PageServerLoad = async () => {
   const config = loadWebConfig();
   const storage = config.demoMode ? (await getDemoContext()).storage : await getLiveStorage();
-  const items = await storage.getImportItems('review');
+  const [reviewItems, notfoundItems] = await Promise.all([
+    storage.getImportItems('review'),
+    storage.getImportItems('notfound'),
+  ]);
+  const items = [...reviewItems, ...notfoundItems].sort((a, b) => a.id - b.id);
 
   return {
     mode: config.demoMode ? ('demo' as const) : ('live' as const),
     items: items.map((item) => ({
       id: item.id,
       line: item.line,
+      status: item.status,
       candidates: JSON.parse(item.candidates) as ReviewCandidate[],
     })),
   };

@@ -70,13 +70,20 @@
     }
 
     if (importResult) {
+      if (importResult.total === 0 && importResult.alreadyInReview > 0) {
+        return `${importResult.alreadyInReview} track(s) already in the review queue.`;
+      }
       if (importResult.total === 0) return 'Nothing to import.';
-      return `Classified ${importResult.total} track(s): ${importResult.imported} imported, ${importResult.review} to review, ${importResult.notfound} not found.`;
+      const queued =
+        importResult.alreadyInReview > 0
+          ? ` ${importResult.alreadyInReview} already in review.`
+          : '';
+      return `Classified ${importResult.total} track(s): ${importResult.imported} imported, ${importResult.review} to review, ${importResult.notfound} not found.${queued}`;
     }
 
     if (beatportResult) {
       if (beatportResult.fetched === 0) return 'No tracks fetched from Beatport.';
-      return `Fetched ${beatportResult.fetched} unique track(s) from ${beatportResult.urls} list(s): ${beatportResult.listened} already listened, ${beatportResult.onPlaylist} already on the playlist, ${beatportResult.pending} to import.`;
+      return `Fetched ${beatportResult.fetched} unique track(s) from ${beatportResult.urls} list(s): ${beatportResult.listened} already listened, ${beatportResult.onPlaylist} already on the playlist, ${beatportResult.alreadyInReview} already in review, ${beatportResult.pending} to import.`;
     }
 
     return job.message;
@@ -123,6 +130,7 @@
     alreadyPresent: 'Already there',
     listened: 'Already listened',
     onPlaylist: 'On the playlist',
+    alreadyInReview: 'Already in review',
     review: 'Needs review',
     notfound: 'Not found',
   };
@@ -132,6 +140,7 @@
     alreadyPresent: 'border-line text-muted',
     listened: 'border-accent/40 bg-accent/10 text-accent',
     onPlaylist: 'border-line text-muted',
+    alreadyInReview: 'border-line text-muted',
     review: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
     notfound: 'border-red-500/30 bg-red-500/10 text-red-300',
   };
@@ -147,6 +156,7 @@
     listened: beatportTracks.filter((track) => track.status === 'listened').length,
     onPlaylist: beatportTracks.filter((track) => track.status === 'onPlaylist').length,
     duplicates: beatportTracks.filter((track) => track.duplicate).length,
+    alreadyInReview: beatportTracks.filter((track) => track.status === 'alreadyInReview').length,
     review: beatportTracks.filter((track) => track.status === 'review').length,
     notfound: beatportTracks.filter((track) => track.status === 'notfound').length,
   });
@@ -166,6 +176,11 @@
         count: beatportCounts.onPlaylist,
       },
       { value: 'duplicates' as const, label: 'Duplicates', count: beatportCounts.duplicates },
+      {
+        value: 'alreadyInReview' as const,
+        label: 'Already in review',
+        count: beatportCounts.alreadyInReview,
+      },
       { value: 'review' as const, label: 'Needs review', count: beatportCounts.review },
       { value: 'notfound' as const, label: 'Not found', count: beatportCounts.notfound },
     ].filter((option, index) => index === 0 || option.count > 0),
@@ -313,6 +328,9 @@
         <div><dt class="text-muted">Not found</dt><dd class="tabular-nums">{importResult.notfound}</dd></div>
         <div><dt class="text-muted">Added</dt><dd class="tabular-nums">{importResult.added}</dd></div>
         <div><dt class="text-muted">Already there</dt><dd class="tabular-nums">{importResult.alreadyPresent}</dd></div>
+        {#if importResult.alreadyInReview > 0}
+          <div><dt class="text-muted">Already in review</dt><dd class="tabular-nums">{importResult.alreadyInReview}</dd></div>
+        {/if}
       </dl>
     {/if}
 
@@ -331,6 +349,9 @@
         {/if}
         <div><dt class="text-muted">Already listened</dt><dd class="tabular-nums">{beatportResult.listened}</dd></div>
         <div><dt class="text-muted">On the playlist</dt><dd class="tabular-nums">{beatportResult.onPlaylist}</dd></div>
+        {#if beatportResult.alreadyInReview > 0}
+          <div><dt class="text-muted">Already in review</dt><dd class="tabular-nums">{beatportResult.alreadyInReview}</dd></div>
+        {/if}
         <div><dt class="text-muted">Added</dt><dd class="tabular-nums">{beatportResult.added}</dd></div>
         <div><dt class="text-muted">Already there</dt><dd class="tabular-nums">{beatportResult.alreadyPresent}</dd></div>
         <div><dt class="text-muted">Needs review</dt><dd class="tabular-nums">{beatportResult.review}</dd></div>

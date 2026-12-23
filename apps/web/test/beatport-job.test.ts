@@ -244,6 +244,114 @@ describe('beatport job', () => {
     expect(final.result).toMatchObject({ urls: 2, failed: 1, fetched: 1 });
   });
 
+  it('skips a track that is already in the review queue', async () => {
+    await storage.insertImportItems('batch-review', [
+      { line: 'Ambiguous - Unknown Artist', status: 'review', candidates: '[]' },
+    ]);
+    const tidal = createFakeTidalClient({
+      playlist: [],
+      catalogue: [{ id: 'c1', name: 'Ambiguous', artist: 'Unknown Artist' }],
+    });
+
+    const job = startBeatportJob({
+      storage,
+      tidal,
+      playlistId: 'demo-playlist',
+      beatport: beatportWith([{ name: 'Ambiguous', artist: ['Unknown Artist'] }]),
+      urls: ['https://www.beatport.com/genre/techno/6/top-100'],
+    });
+
+    const final = await waitFor(job.id);
+    const result = final.result as BeatportJobResult;
+
+    expect(result.alreadyInReview).toBe(1);
+    expect(result.pending).toBe(0);
+    expect(result.imported).toBe(0);
+    expect(result.review).toBe(0);
+    expect(result.tracks).toEqual([
+      { name: 'Ambiguous', artist: 'Unknown Artist', status: 'alreadyInReview', duplicate: false },
+    ]);
+    expect(await storage.countImportItems('review')).toBe(1);
+    expect(await tidal.getPlaylistItems('demo-playlist')).toHaveLength(0);
+  });
+
+  it('does not add a not-found track again on a later run', async () => {
+    const tidal = createFakeTidalClient({ playlist: [], catalogue: [] });
+    const run = () =>
+      waitFor(
+        startBeatportJob({
+          storage,
+          tidal,
+          playlistId: 'demo-playlist',
+          beatport: beatportWith([{ name: 'Nowhere', artist: ['Nobody'] }]),
+          urls: ['https://www.beatport.com/genre/techno/6/top-100'],
+        }).id,
+      );
+
+    const first = await run();
+    expect((first.result as BeatportJobResult).notfound).toBe(1);
+    expect(await storage.countImportItems('notfound')).toBe(1);
+
+    const second = await run();
+    const result = second.result as BeatportJobResult;
+
+    expect(result.alreadyInReview).toBe(1);
+    expect(result.pending).toBe(0);
+    expect(result.notfound).toBe(0);
+    expect(result.tracks).toEqual([
+      { name: 'Nowhere', artist: 'Nobody', status: 'alreadyInReview', duplicate: false },
+    ]);
+    expect(await storage.countImportItems('notfound')).toBe(1);
+  });
+
+  it('re-queues a dismissed track that was never listened', async () => {
+    await storage.insertImportItems('batch-dismissed', [
+      { line: 'Ambiguous - Unknown Artist', status: 'dismissed', candidates: '[]' },
+    ]);
+    const tidal = createFakeTidalClient({
+      playlist: [],
+      catalogue: [{ id: 'c1', name: 'Ambiguous', artist: 'Other Artist' }],
+    });
+
+    const job = startBeatportJob({
+      storage,
+      tidal,
+      playlistId: 'demo-playlist',
+      beatport: beatportWith([{ name: 'Ambiguous', artist: ['Unknown Artist'] }]),
+      urls: ['https://www.beatport.com/genre/techno/6/top-100'],
+    });
+
+    const final = await waitFor(job.id);
+    const result = final.result as BeatportJobResult;
+
+    expect(result.alreadyInReview).toBe(0);
+    expect(result.review).toBe(1);
+    expect(await storage.countImportItems('review')).toBe(1);
+  });
+
+  it('skips a dismissed track once it appears in the listening history', async () => {
+    await storage.insertImportItems('batch-dismissed-listened', [
+      { line: 'Strobe - deadmau5', status: 'dismissed', candidates: '[]' },
+    ]);
+    const tidal = createFakeTidalClient({ playlist: [], catalogue: [] });
+
+    const job = startBeatportJob({
+      storage,
+      tidal,
+      playlistId: 'demo-playlist',
+      beatport: beatportWith([{ name: 'Strobe', artist: ['deadmau5'] }]),
+      urls: ['https://www.beatport.com/genre/techno/6/top-100'],
+    });
+
+    const final = await waitFor(job.id);
+    const result = final.result as BeatportJobResult;
+
+    expect(result.listened).toBe(1);
+    expect(result.alreadyInReview).toBe(0);
+    expect(result.pending).toBe(0);
+    expect(result.tracks[0]?.status).toBe('listened');
+  });
+
   it('fails clearly without a valid genre URL', async () => {
     const tidal = createFakeTidalClient();
 

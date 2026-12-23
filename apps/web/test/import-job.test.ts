@@ -59,8 +59,8 @@ const waitFor = (id: string): Promise<JobSnapshot> =>
   });
 
 const lines = [
-  { name: 'Säurebad', artist: 'Deat Marotta', line: 'Säurebad - Deat Marotta' },
-  { name: 'Grey', artist: 'Kölsch', line: 'Grey - Kölsch' },
+  { name: 'Fresh Import', artist: 'Deat Marotta', line: 'Fresh Import - Deat Marotta' },
+  { name: 'Ambiguous', artist: 'Kölsch', line: 'Ambiguous - Kölsch' },
   { name: 'Oblivion', artist: 'Nobody', line: 'Oblivion - Nobody' },
 ];
 
@@ -82,21 +82,31 @@ describe('import list job', () => {
       onAdd: (ids) => added.push(...ids),
       search: (query) => {
         const normalized = query.toLowerCase();
-        if (normalized.includes('säurebad')) return [candidate()];
-        if (normalized.includes('grey')) {
+        if (normalized.includes('fresh import')) {
+          return [
+            candidate({
+              id: '1',
+              title: 'Fresh Import',
+              version: '',
+              fullTitle: 'Fresh Import',
+              artists: ['Deat Marotta'],
+            }),
+          ];
+        }
+        if (normalized.includes('ambiguous')) {
           return [
             candidate({
               id: 'g1',
-              title: 'Grey',
+              title: 'Ambiguous',
               version: '',
-              fullTitle: 'Grey',
+              fullTitle: 'Ambiguous',
               artists: ['Kölsch'],
             }),
             candidate({
               id: 'g2',
-              title: 'Grey',
+              title: 'Ambiguous',
               version: '',
-              fullTitle: 'Grey',
+              fullTitle: 'Ambiguous',
               artists: ['Kölsch', 'Tiga'],
             }),
           ];
@@ -122,6 +132,7 @@ describe('import list job', () => {
       notfound: 1,
       added: 1,
       alreadyPresent: 0,
+      alreadyInReview: 0,
     });
     expect(added).toEqual(['1']);
 
@@ -135,7 +146,10 @@ describe('import list job', () => {
     const tidal = stubTidal({
       existing: ['1'],
       onAdd: (ids) => added.push(...ids),
-      search: (query) => (query.toLowerCase().includes('säurebad') ? [candidate()] : []),
+      search: (query) =>
+        query.toLowerCase().includes('fresh import')
+          ? [candidate({ id: '1', title: 'Fresh Import', fullTitle: 'Fresh Import' })]
+          : [],
     });
 
     const job = startImportList({
@@ -154,7 +168,10 @@ describe('import list job', () => {
     const added: string[] = [];
     const tidal = stubTidal({
       onAdd: (ids) => added.push(...ids),
-      search: (query) => (query.toLowerCase().includes('säurebad') ? [candidate()] : []),
+      search: (query) =>
+        query.toLowerCase().includes('fresh import')
+          ? [candidate({ id: '1', title: 'Fresh Import', fullTitle: 'Fresh Import' })]
+          : [],
     });
 
     const job = startImportList({
@@ -173,8 +190,36 @@ describe('import list job', () => {
       notfound: 0,
       added: 1,
       alreadyPresent: 0,
+      alreadyInReview: 0,
     });
     expect(added).toEqual(['1']);
+  });
+
+  it('skips lines that are already in the review queue', async () => {
+    await storage.insertImportItems('batch-review', [
+      { line: 'Ambiguous - Kölsch', status: 'review', candidates: '[]' },
+    ]);
+    const tidal = stubTidal();
+
+    const job = startImportList({
+      storage,
+      tidal,
+      playlistId: 'demo-playlist',
+      lines: [lines[1]!],
+    });
+    const final = await waitFor(job.id);
+
+    expect(final.result).toEqual({
+      total: 0,
+      imported: 0,
+      duplicates: 0,
+      review: 0,
+      notfound: 0,
+      added: 0,
+      alreadyPresent: 0,
+      alreadyInReview: 1,
+    });
+    expect(await storage.countImportItems('review')).toBe(13); // 12 seeded + 1
   });
 
   it('reports progress while searching', async () => {

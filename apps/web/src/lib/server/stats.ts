@@ -6,6 +6,7 @@ import {
   type TidalPort,
 } from '@tidal/core';
 import type { RemoteStats } from '../stats-types';
+import { countReviewQueue } from './review';
 
 export interface StatsDeps {
   storage: Storage;
@@ -49,7 +50,7 @@ export const createStatsService = ({
   let lastAttempt = Number.NEGATIVE_INFINITY;
 
   const get = async ({ storage, tidal, playlistId, history }: StatsDeps): Promise<RemoteStats> => {
-    const review = await storage.countImportItems('review');
+    const review = await countReviewQueue(storage);
     const at = now();
 
     if (cache && at - cache.at < ttlMs) {

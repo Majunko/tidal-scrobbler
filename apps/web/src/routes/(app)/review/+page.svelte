@@ -13,6 +13,7 @@
   interface Item {
     id: number;
     line: string;
+    status: 'review' | 'notfound';
     candidates: Candidate[];
   }
 
@@ -43,8 +44,9 @@
 
 <h1 class="text-2xl font-semibold tracking-tight">Review queue</h1>
 <p class="mt-2 text-sm text-muted">
-  These tracks matched more than one candidate, or matched a different artist. Pick the right one
-  or dismiss it. Choosing a candidate adds it to the playlist.
+  These tracks matched more than one candidate, matched a different artist, or were not found on
+  Tidal. Pick the right one or dismiss it. Choosing a candidate adds it to the playlist. Not-found
+  tracks stay here until they show up in your listening history or you dismiss them.
 </p>
 
 {#if data.items.length === 0}
@@ -61,7 +63,16 @@
   <ul class="mt-8 space-y-5">
     {#each data.items as item (item.id)}
       <li class="rounded-xl border border-line bg-panel p-5">
-        <p class="font-medium">{item.line}</p>
+        <p class="flex flex-wrap items-center gap-2 font-medium">
+          <span>{item.line}</span>
+          {#if item.status === 'notfound'}
+            <span
+              class="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-normal text-red-300"
+            >
+              Not found on Tidal
+            </span>
+          {/if}
+        </p>
 
         <form
           method="POST"
@@ -71,6 +82,13 @@
         >
           <input type="hidden" name="itemId" value={item.id} />
 
+          {#if item.candidates.length === 0}
+            <p class="text-sm text-muted">
+              No Tidal candidates were found. It will be dropped automatically when it appears in
+              your listening history, or dismiss it now.
+            </p>
+          {/if}
+
           {#each item.candidates as candidate, index}
             <label
               class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm transition hover:border-line/80 has-[:checked]:border-accent/60 has-[:checked]:bg-accent/5"
@@ -79,7 +97,7 @@
                 type="radio"
                 name="tidalId"
                 value={candidate.id}
-                checked={index === 0}
+                checked={item.status === 'review' && index === 0}
                 required
                 class="radio-dot"
               />
@@ -117,22 +135,25 @@
           {/each}
 
           <div class="flex gap-3 pt-2">
-            <button
-              type="submit"
-              disabled={busy !== null}
-              class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {#if busy === `${item.id}:pick`}
-                <LoaderCircle size={14} class="animate-spin" aria-hidden="true" />
-                Adding…
-              {:else}
-                <Check size={14} aria-hidden="true" />
-                Use selected
-              {/if}
-            </button>
+            {#if item.candidates.length > 0}
+              <button
+                type="submit"
+                disabled={busy !== null}
+                class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {#if busy === `${item.id}:pick`}
+                  <LoaderCircle size={14} class="animate-spin" aria-hidden="true" />
+                  Adding…
+                {:else}
+                  <Check size={14} aria-hidden="true" />
+                  Use selected
+                {/if}
+              </button>
+            {/if}
             <button
               type="submit"
               formaction="?/dismiss"
+              formnovalidate
               disabled={busy !== null}
               class="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm text-muted transition hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
