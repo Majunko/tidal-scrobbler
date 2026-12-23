@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const escapeValue = (value: string): string =>
   String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
@@ -18,5 +18,8 @@ export const updateEnvVariable = (key: string, value: string, filePath = '.env')
     ? content.replace(pattern, line)
     : `${content}${content && !content.endsWith('\n') ? '\n' : ''}${line}\n`;
 
-  writeFileSync(filePath, next);
+  writeFileSync(filePath, next, { mode: 0o600 });
+  // `mode` only applies on creation; keep existing files private too (the
+  // file can hold Tidal/Beatport tokens and API keys).
+  chmodSync(filePath, 0o600);
 };

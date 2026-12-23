@@ -12,6 +12,9 @@ const parseList = (text: string) =>
     .map(parseTrackLine)
     .filter((line): line is NonNullable<typeof line> => Boolean(line));
 
+/** Keep uploads bounded even without a reverse-proxy body limit. */
+const MAX_IMPORT_BYTES = 1_000_000;
+
 export const load: PageServerLoad = async ({ url }) => {
   const config = loadWebConfig();
   const requested = url.searchParams.get('job');
@@ -30,7 +33,14 @@ export const actions: Actions = {
 
     let text = pasted;
     if (file instanceof File && file.size > 0) {
+      if (file.size > MAX_IMPORT_BYTES) {
+        return fail(413, { error: 'The uploaded file is too large (max 1 MB).' });
+      }
       text += `\n${await file.text()}`;
+    }
+
+    if (text.length > MAX_IMPORT_BYTES) {
+      return fail(413, { error: 'The pasted list is too large (max 1 MB).' });
     }
 
     const lines = parseList(text);

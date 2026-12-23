@@ -1,21 +1,30 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 export const SESSION_COOKIE = 'session';
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
-const SCRYPT_N = 16384;
+const SESSIONS_FILE = 'sessions.json';
+
+// OWASP's interactive-login baseline. Raising N only affects new hashes:
+// verifyPasswordHash reads the cost parameters stored in each hash, so old
+// hashes (including N=16384) keep working.
+const SCRYPT_N = 65536;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
+const SCRYPT_MAXMEM = 256 * 1024 * 1024;
+const MAX_SCRYPT_N = 1 << 20;
+const MAX_SCRYPT_R = 32;
+const MAX_SCRYPT_P = 16;
 const KEY_BYTES = 64;
 
 const scryptAsync = promisify(scrypt) as (
   password: string,
   salt: Buffer,
   keylen: number,
-  options: { N: number; r: number; p: number },
+  options: { N: number; r: number; p: number; maxmem?: number },
 ) => Promise<Buffer>;
 
 const secretCache = new Map<string, Buffer>();
@@ -29,6 +38,11 @@ const loadSecret = (dataDir: string): Buffer => {
   let secret: Buffer;
   if (existsSync(path)) {
     secret = Buffer.from(readFileSync(path, 'utf8').trim(), 'hex');
+    try {
+      chmodSync(path, 0o600);
+    } catch {
+      // Read-only mounts cannot be tightened; keep using the key.
+    }
   } else {
     secret = randomBytes(32);
     mkdirSync(dataDir, { recursive: true });
@@ -36,6 +50,50 @@ const loadSecret = (dataDir: string): Buffer => {
   }
   secretCache.set(dataDir, secret);
   return secret;
+};
+
+interface SessionPayload {
+  exp: number;
+  sid: string;
+}
+
+interface SessionRecord {
+  sid: string;
+  exp: number;
+}
+
+const isSessionRecord = (value: unknown): value is SessionRecord => {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.sid === 'string' &&
+    record.sid.length > 0 &&
+    typeof record.exp === 'number' &&
+    Number.isFinite(record.exp)
+  );
+};
+
+const sessionsPath = (dataDir: string): string => join(dataDir, SESSIONS_FILE);
+
+const readSessions = (dataDir: string, nowMs: number): SessionRecord[] => {
+  try {
+    const parsed = JSON.parse(readFileSync(sessionsPath(dataDir), 'utf8')) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isSessionRecord).filter((record) => record.exp * 1000 > nowMs);
+  } catch {
+    return [];
+  }
+};
+
+const writeSessions = (dataDir: string, sessions: SessionRecord[]): void => {
+  mkdirSync(dataDir, { recursive: true });
+  const path = sessionsPath(dataDir);
+  writeFileSync(path, JSON.stringify(sessions), { mode: 0o600 });
+  try {
+    chmodSync(path, 0o600);
+  } catch {
+    // Read-only mounts are already handled by the session key file.
+  }
 };
 
 /**
@@ -48,10 +106,35 @@ export const rotateSessionKey = (dataDir: string): void => {
   mkdirSync(dataDir, { recursive: true });
   writeFileSync(join(dataDir, 'session.key'), secret.toString('hex'), { mode: 0o600 });
   secretCache.set(dataDir, secret);
+  try {
+    writeSessions(dataDir, []);
+  } catch {
+    // Key rotation already invalidates every token; stale records are pruned
+    // by expiry or on the next login.
+  }
 };
 
 const sign = (payload: string, secret: Buffer): string =>
   createHmac('sha256', secret).update(payload).digest('base64url');
+
+const signatureValid = (payload: string, signature: string, dataDir: string): boolean => {
+  const expected = Buffer.from(sign(payload, loadSecret(dataDir)));
+  const actual = Buffer.from(signature);
+  if (expected.length !== actual.length) return false;
+  return timingSafeEqual(expected, actual);
+};
+
+const parsePayload = (payload: string): SessionPayload | null => {
+  try {
+    const data = JSON.parse(
+      Buffer.from(payload, 'base64url').toString('utf8'),
+    ) as Partial<SessionPayload>;
+    if (typeof data.exp !== 'number' || typeof data.sid !== 'string' || !data.sid) return null;
+    return { exp: data.exp, sid: data.sid };
+  } catch {
+    return null;
+  }
+};
 
 /** Constant-time password comparison. */
 export const verifyPassword = (input: string, expected: string): boolean => {
@@ -72,6 +155,7 @@ export const hashPassword = async (password: string): Promise<string> => {
     N: SCRYPT_N,
     r: SCRYPT_R,
     p: SCRYPT_P,
+    maxmem: SCRYPT_MAXMEM,
   });
   return [
     'scrypt',
@@ -90,19 +174,42 @@ export const verifyPasswordHash = async (password: string, stored: string): Prom
   const N = Number(nRaw);
   const r = Number(rRaw);
   const p = Number(pRaw);
-  if (!Number.isInteger(N) || !Number.isInteger(r) || !Number.isInteger(p)) return false;
+  if (
+    !Number.isInteger(N) ||
+    !Number.isInteger(r) ||
+    !Number.isInteger(p) ||
+    N < 2 ||
+    N > MAX_SCRYPT_N ||
+    (N & (N - 1)) !== 0 ||
+    r < 1 ||
+    r > MAX_SCRYPT_R ||
+    p < 1 ||
+    p > MAX_SCRYPT_P
+  ) {
+    return false;
+  }
 
   const salt = Buffer.from(saltRaw, 'base64url');
   const expected = Buffer.from(hashRaw, 'base64url');
   if (!salt.length || !expected.length) return false;
 
-  const derived = await scryptAsync(password, salt, expected.length, { N, r, p });
+  // scrypt needs roughly 128 * N * r bytes; give it headroom without letting a
+  // tampered stored hash allocate unbounded memory.
+  const maxmem = 128 * N * r * 2 + 1024 * 1024;
+  const derived = await scryptAsync(password, salt, expected.length, { N, r, p, maxmem });
   return derived.length === expected.length && timingSafeEqual(derived, expected);
 };
 
 export const createSessionToken = (dataDir: string, now = Date.now()): string => {
-  const expiresAt = Math.floor(now / 1000) + SESSION_MAX_AGE;
-  const payload = Buffer.from(JSON.stringify({ exp: expiresAt })).toString('base64url');
+  const exp = Math.floor(now / 1000) + SESSION_MAX_AGE;
+  const sid = randomBytes(16).toString('base64url');
+  const sessions = readSessions(dataDir, now).filter((record) => record.sid !== sid);
+  sessions.push({ sid, exp });
+  writeSessions(dataDir, sessions);
+
+  const payload = Buffer.from(JSON.stringify({ exp, sid } satisfies SessionPayload)).toString(
+    'base64url',
+  );
   return `${payload}.${sign(payload, loadSecret(dataDir))}`;
 };
 
@@ -115,19 +222,27 @@ export const verifySessionToken = (
 
   const [payload, signature] = token.split('.');
   if (!payload || !signature) return false;
+  if (!signatureValid(payload, signature, dataDir)) return false;
 
-  const expected = sign(payload, loadSecret(dataDir));
-  const expectedBuffer = Buffer.from(expected);
-  const signatureBuffer = Buffer.from(signature);
-  if (expectedBuffer.length !== signatureBuffer.length) return false;
-  if (!timingSafeEqual(expectedBuffer, signatureBuffer)) return false;
+  const data = parsePayload(payload);
+  if (!data || data.exp * 1000 <= now) return false;
+  return readSessions(dataDir, now).some(
+    (record) => record.sid === data.sid && record.exp === data.exp,
+  );
+};
 
-  try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-      exp?: number;
-    };
-    return typeof data.exp === 'number' && data.exp * 1000 > now;
-  } catch {
-    return false;
-  }
+/** Remove a session from the server-side store so the cookie stops working. */
+export const revokeSessionToken = (
+  token: string | undefined,
+  dataDir: string,
+  now = Date.now(),
+): void => {
+  if (!token) return;
+  const [payload, signature] = token.split('.');
+  if (!payload || !signature || !signatureValid(payload, signature, dataDir)) return;
+
+  const data = parsePayload(payload);
+  if (!data) return;
+  const sessions = readSessions(dataDir, now).filter((record) => record.sid !== data.sid);
+  writeSessions(dataDir, sessions);
 };

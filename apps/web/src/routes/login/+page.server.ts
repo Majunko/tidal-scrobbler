@@ -3,14 +3,10 @@ import { checkPassword, hasStoredPassword } from '../../lib/server/account';
 import { verifyPassword } from '../../lib/server/auth';
 import { loadWebConfig } from '../../lib/server/config';
 import { getLiveStorage } from '../../lib/server/database';
+import { loginThrottle } from '../../lib/server/login-throttle';
+import { safeNextPath } from '../../lib/server/redirect';
 import { startSession } from '../../lib/server/session';
 import type { Actions, PageServerLoad } from './$types';
-
-/** Only allow same-origin relative paths, to avoid an open redirect. */
-const safeNext = (value: string | null | undefined): string => {
-  const next = value ?? '/';
-  return next.startsWith('/') && !next.startsWith('//') ? next : '/';
-};
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const config = loadWebConfig();
@@ -22,25 +18,37 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     throw redirect(303, '/first-run');
   }
 
-  return { next: safeNext(url.searchParams.get('next')) };
+  return { next: safeNextPath(url.searchParams.get('next')) };
 };
 
 export const actions: Actions = {
-  default: async ({ request, cookies, url }) => {
+  default: async ({ request, cookies, url, getClientAddress }) => {
     const config = loadWebConfig();
+    const clientKey = getClientAddress();
+    const waitMs = loginThrottle.retryAfterMs(clientKey);
     const form = await request.formData();
     const password = String(form.get('password') ?? '');
-    const next = safeNext(String(form.get('next') ?? '/'));
+    const next = safeNextPath(String(form.get('next') ?? '/'));
+
+    if (waitMs > 0) {
+      const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
+      return fail(429, {
+        error: `Too many failed attempts. Try again in ${minutes} minute(s).`,
+        next,
+      });
+    }
 
     const valid = config.authPassword
       ? verifyPassword(password, config.authPassword)
       : await checkPassword(await getLiveStorage(), password);
 
     if (!valid) {
+      loginThrottle.recordFailure(clientKey);
       return fail(400, { error: 'Wrong password', next });
     }
 
-    startSession(cookies, url, config.dataDir);
+    loginThrottle.clear(clientKey);
+    startSession(cookies, url, config.dataDir, config.origin);
 
     throw redirect(303, next);
   },

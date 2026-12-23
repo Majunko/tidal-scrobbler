@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -67,6 +67,17 @@ describe('loadOrCreateKey', () => {
     const second = loadOrCreateKey(path);
     expect(second.equals(first)).toBe(true);
     expect(readFileSync(path, 'utf8')).toBe(first.toString('hex'));
+  });
+
+  it('tightens the permissions of an existing key file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tidal-key-'));
+    const path = join(dir, 'loose.key');
+    writeFileSync(path, randomBytes(32).toString('hex'), { mode: 0o644 });
+    chmodSync(path, 0o644);
+
+    loadOrCreateKey(path);
+
+    expect(statSync(path).mode & 0o777).toBe(0o600);
   });
 
   it('rejects a corrupted key file', () => {

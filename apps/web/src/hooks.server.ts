@@ -20,6 +20,15 @@ const RESPONSE_HEADERS = {
   'Referrer-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
+  'X-Permitted-Cross-Domain-Policies': 'none',
+  // Baseline directives only: SvelteKit hydrates with inline scripts, so
+  // script/style sources are left to the app; these still lock down plugins,
+  // base URLs, form targets and framing.
+  'Content-Security-Policy':
+    "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  // Ignored by browsers on plain http; enforced when served over TLS.
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 } as const;
 
 const withNoIndex = (response: Response): Response => {

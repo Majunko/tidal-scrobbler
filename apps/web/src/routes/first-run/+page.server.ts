@@ -134,8 +134,9 @@ export const actions: Actions = {
       passwordAlreadySet = await hasStoredPassword(probe);
     } catch (error) {
       await probe.close().catch(() => {});
+      console.error('Setup database probe failed:', (error as Error).message);
       return fail(400, {
-        error: `Could not connect to the database: ${(error as Error).message}`,
+        error: 'Could not connect to the database. Check the connection string and the server log.',
       });
     }
     await probe.close().catch(() => {});
@@ -153,8 +154,9 @@ export const actions: Actions = {
           ssl: sslValue ?? undefined,
         });
       } catch (error) {
+        console.error('Saving the database choice failed:', (error as Error).message);
         return fail(500, {
-          error: `Could not save the database choice: ${(error as Error).message}`,
+          error: 'Could not save the database choice. Check the server log and file permissions.',
         });
       }
     }
@@ -170,8 +172,9 @@ export const actions: Actions = {
     try {
       storage = await getLiveStorage();
     } catch (error) {
+      console.error('Opening the configured database failed:', (error as Error).message);
       return fail(500, {
-        error: `The database was saved but could not be opened: ${(error as Error).message}`,
+        error: 'The database was saved but could not be opened. Check the server log.',
       });
     }
     // Two admins could submit at once; whoever is second must not overwrite the
@@ -183,7 +186,7 @@ export const actions: Actions = {
 
     await setPassword(storage, password);
     setCachedHasPassword(true);
-    startSession(cookies, url, config.dataDir);
+    startSession(cookies, url, config.dataDir, config.origin);
 
     throw redirect(303, '/');
   },

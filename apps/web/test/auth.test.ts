@@ -1,16 +1,26 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { randomBytes, scrypt } from 'node:crypto';
+import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   SESSION_MAX_AGE,
   createSessionToken,
   hashPassword,
+  revokeSessionToken,
   rotateSessionKey,
   verifyPassword,
   verifyPasswordHash,
   verifySessionToken,
 } from '../src/lib/server/auth';
+
+const scryptAsync = promisify(scrypt) as (
+  password: string,
+  salt: Buffer,
+  keylen: number,
+  options: { N: number; r: number; p: number; maxmem: number },
+) => Promise<Buffer>;
 
 let dataDir: string;
 
@@ -57,10 +67,35 @@ describe('password hashing', () => {
     expect(await verifyPasswordHash('correct horse battery', second)).toBe(true);
   });
 
-  it('rejects a malformed stored hash instead of throwing', async () => {
+  it('hashes with the current scrypt cost and still verifies old hashes', async () => {
+    const stored = await hashPassword('correct horse battery');
+    expect(stored.startsWith('scrypt$65536$8$1$')).toBe(true);
+
+    const salt = randomBytes(16);
+    const derived = await scryptAsync('legacy horse battery', salt, 64, {
+      N: 16384,
+      r: 8,
+      p: 1,
+      maxmem: 64 * 1024 * 1024,
+    });
+    const legacy = [
+      'scrypt',
+      16384,
+      8,
+      1,
+      salt.toString('base64url'),
+      derived.toString('base64url'),
+    ].join('$');
+
+    expect(await verifyPasswordHash('legacy horse battery', legacy)).toBe(true);
+    expect(await verifyPasswordHash('wrong', legacy)).toBe(false);
+  });
+
+  it('rejects malformed stored hash instead of throwing', async () => {
     expect(await verifyPasswordHash('anything', '')).toBe(false);
     expect(await verifyPasswordHash('anything', 'scrypt$1$2$3$4')).toBe(false);
     expect(await verifyPasswordHash('anything', 'bcrypt$1$1$1$salt$hash')).toBe(false);
+    expect(await verifyPasswordHash('anything', 'scrypt$999999999$8$1$c2FsdA$aGFzaA')).toBe(false);
   });
 });
 
@@ -99,10 +134,39 @@ describe('session tokens', () => {
     expect(verifySessionToken(token, dataDir, (SESSION_MAX_AGE + 1) * 1000)).toBe(false);
   });
 
-  it('reuses the same key across calls', () => {
+  it('keeps several sessions valid at once', () => {
     const first = createSessionToken(dataDir);
     const second = createSessionToken(dataDir);
-    expect(first.split('.')[1]).toBe(second.split('.')[1]);
+    expect(verifySessionToken(first, dataDir)).toBe(true);
+    expect(verifySessionToken(second, dataDir)).toBe(true);
+  });
+
+  it('revokes one session without touching the others', () => {
+    const first = createSessionToken(dataDir);
+    const second = createSessionToken(dataDir);
+
+    revokeSessionToken(first, dataDir);
+
+    expect(verifySessionToken(first, dataDir)).toBe(false);
+    expect(verifySessionToken(second, dataDir)).toBe(true);
+  });
+
+  it('rejects a correctly signed token whose session was not registered', () => {
+    const token = createSessionToken(dataDir);
+    revokeSessionToken(token, dataDir);
+    expect(verifySessionToken(token, dataDir)).toBe(false);
+    // Revoking a junk token is a no-op.
+    expect(() => revokeSessionToken('not.a.valid-token', dataDir)).not.toThrow();
+  });
+
+  it('tightens the permissions of an existing session key', () => {
+    const keyPath = join(dataDir, 'session.key');
+    writeFileSync(keyPath, randomBytes(32).toString('hex'), { mode: 0o644 });
+    chmodSync(keyPath, 0o644);
+
+    createSessionToken(dataDir);
+
+    expect(statSync(keyPath).mode & 0o777).toBe(0o600);
   });
 });
 
@@ -122,12 +186,19 @@ describe('rotateSessionKey', () => {
   });
 
   it('rewrites the key file, so the rotation survives a restart', () => {
-    createSessionToken(dataDir); // creates session.key on first use
+    createSessionToken(dataDir); // creates session.key and sessions.json
     const keyPath = join(dataDir, 'session.key');
     const before = readFileSync(keyPath, 'utf8');
 
     rotateSessionKey(dataDir);
 
     expect(readFileSync(keyPath, 'utf8')).not.toBe(before);
+  });
+
+  it('invalidates the previous session store on rotation', () => {
+    const oldToken = createSessionToken(dataDir);
+    rotateSessionKey(dataDir);
+    expect(verifySessionToken(oldToken, dataDir)).toBe(false);
+    expect(verifySessionToken(createSessionToken(dataDir), dataDir)).toBe(true);
   });
 });

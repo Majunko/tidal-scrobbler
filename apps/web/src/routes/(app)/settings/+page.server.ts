@@ -93,7 +93,7 @@ export const actions: Actions = {
     setCachedHasPassword(true);
     // Sign out every other browser: the old cookie-signing key stops working.
     rotateSessionKey(config.dataDir);
-    startSession(cookies, url, config.dataDir);
+    startSession(cookies, url, config.dataDir, config.origin);
 
     return { success: 'Password updated. Other sessions were signed out.' };
   },

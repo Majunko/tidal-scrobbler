@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const VERSION = 'v1';
@@ -69,6 +69,11 @@ export const loadOrCreateKey = (path: string, now = randomBytes): Buffer => {
   if (existsSync(path)) {
     const key = Buffer.from(readFileSync(path, 'utf8').trim(), 'hex');
     if (key.length !== KEY_BYTES) throw new Error(`invalid key file: ${path}`);
+    try {
+      chmodSync(path, 0o600);
+    } catch {
+      // Read-only mounts cannot be tightened; keep using the key.
+    }
     return key;
   }
 
