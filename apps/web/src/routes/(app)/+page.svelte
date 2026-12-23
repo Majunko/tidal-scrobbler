@@ -10,6 +10,7 @@
     Sparkles,
     TriangleAlert,
   } from '@lucide/svelte';
+  import { enhance } from '$app/forms';
   import JobProgress from '../../lib/components/JobProgress.svelte';
   import LocalTime from '../../lib/components/LocalTime.svelte';
   import StatCard from '../../lib/components/StatCard.svelte';
@@ -31,6 +32,7 @@
   let { data }: Props = $props();
 
   const running = $derived(data.job?.status === 'running');
+  let submitting = $state(false);
 </script>
 
 <svelte:head>
@@ -143,15 +145,28 @@
         {/await}
       </div>
 
-      <form method="POST" action="?/cleanup">
+      <form
+        method="POST"
+        action="?/cleanup"
+        use:enhance={() => {
+          submitting = true;
+          return async ({ update }) => {
+            try {
+              await update();
+            } finally {
+              submitting = false;
+            }
+          };
+        }}
+      >
         <button
           type="submit"
-          disabled={running}
+          disabled={running || submitting}
           class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {#if running}
+          {#if running || submitting}
             <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
-            Running…
+            {submitting && !running ? 'Starting…' : 'Running…'}
           {:else}
             <Sparkles size={16} aria-hidden="true" />
             Clean playlist

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ArrowRight, Link2, RefreshCw, Save } from '@lucide/svelte';
+  import { ArrowRight, Link2, LoaderCircle, RefreshCw, Save } from '@lucide/svelte';
+  import { enhance } from '$app/forms';
 
   interface State {
     hasCredentials: boolean;
@@ -13,6 +14,7 @@
   }
 
   let { data, form }: Props = $props();
+  let saving = $state(false);
 </script>
 
 <svelte:head>
@@ -60,7 +62,20 @@
   </p>
 {/if}
 
-<form method="POST" class="mt-8 space-y-4">
+<form
+  method="POST"
+  class="mt-8 space-y-4"
+  use:enhance={() => {
+    saving = true;
+    return async ({ update }) => {
+      try {
+        await update();
+      } finally {
+        saving = false;
+      }
+    };
+  }}
+>
   <label class="block">
     <span class="text-sm text-muted">Client ID</span>
     <input
@@ -88,10 +103,16 @@
 
   <button
     type="submit"
-    class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+    disabled={saving}
+    class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
   >
-    <Save size={16} aria-hidden="true" />
-    Save credentials
+    {#if saving}
+      <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+      Saving…
+    {:else}
+      <Save size={16} aria-hidden="true" />
+      Save credentials
+    {/if}
   </button>
 </form>
 

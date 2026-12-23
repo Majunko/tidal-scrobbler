@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Database, KeyRound, ListMusic, Pencil, Save } from '@lucide/svelte';
+  import { Database, KeyRound, ListMusic, LoaderCircle, Pencil, Save } from '@lucide/svelte';
+  import { enhance } from '$app/forms';
 
   interface Props {
     data: {
@@ -20,6 +21,8 @@
   }
 
   let { data, form }: Props = $props();
+  let testingDatabase = $state(false);
+  let changingPassword = $state(false);
 </script>
 
 <svelte:head>
@@ -66,12 +69,31 @@
         {/if}
       </p>
     </div>
-    <form method="POST" action="?/testDatabase">
+    <form
+      method="POST"
+      action="?/testDatabase"
+      use:enhance={() => {
+        testingDatabase = true;
+        return async ({ update }) => {
+          try {
+            await update();
+          } finally {
+            testingDatabase = false;
+          }
+        };
+      }}
+    >
       <button
         type="submit"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm transition hover:border-accent/40 hover:text-slate-200"
+        disabled={testingDatabase}
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm transition hover:border-accent/40 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Test connection
+        {#if testingDatabase}
+          <LoaderCircle size={14} class="animate-spin" aria-hidden="true" />
+          Testing…
+        {:else}
+          Test connection
+        {/if}
       </button>
     </form>
   </div>
@@ -107,7 +129,21 @@
       Changing the password signs out every other browser. This one stays signed in.
     </p>
 
-    <form method="POST" action="?/password" class="mt-5 max-w-md space-y-4">
+    <form
+      method="POST"
+      action="?/password"
+      class="mt-5 max-w-md space-y-4"
+      use:enhance={() => {
+        changingPassword = true;
+        return async ({ update }) => {
+          try {
+            await update();
+          } finally {
+            changingPassword = false;
+          }
+        };
+      }}
+    >
       <label class="block">
         <span class="text-sm text-muted">Current password</span>
         <input
@@ -155,10 +191,16 @@
 
       <button
         type="submit"
-        class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90"
+        disabled={changingPassword}
+        class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <Save size={16} aria-hidden="true" />
-        Update password
+        {#if changingPassword}
+          <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+          Updating…
+        {:else}
+          <Save size={16} aria-hidden="true" />
+          Update password
+        {/if}
       </button>
     </form>
   {/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Database, KeyRound } from '@lucide/svelte';
+  import { Database, KeyRound, LoaderCircle } from '@lucide/svelte';
+  import { enhance } from '$app/forms';
 
   interface Props {
     data: {
@@ -16,6 +17,7 @@
   let { data, form }: Props = $props();
   let backend = $state<'sqlite' | 'postgres'>('sqlite');
   let ssl = $state('require');
+  let creating = $state(false);
 
   $effect.pre(() => {
     // Follow the server's initial choice (and any form re-render).
@@ -43,7 +45,20 @@
       </p>
     </div>
 
-    <form method="POST" class="mt-6 space-y-5">
+    <form
+      method="POST"
+      class="mt-6 space-y-5"
+      use:enhance={() => {
+        creating = true;
+        return async ({ update }) => {
+          try {
+            await update();
+          } finally {
+            creating = false;
+          }
+        };
+      }}
+    >
       <fieldset>
         <legend class="flex items-center gap-2 text-sm font-medium text-slate-200">
           <Database size={16} class="text-accent" aria-hidden="true" />
@@ -167,10 +182,16 @@
 
       <button
         type="submit"
-        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90"
+        disabled={creating}
+        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <KeyRound size={16} aria-hidden="true" />
-        Create password
+        {#if creating}
+          <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+          Creating…
+        {:else}
+          <KeyRound size={16} aria-hidden="true" />
+          Create password
+        {/if}
       </button>
     </form>
   </div>

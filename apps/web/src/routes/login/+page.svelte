@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { LogIn } from '@lucide/svelte';
+  import { LoaderCircle, LogIn } from '@lucide/svelte';
+  import { enhance } from '$app/forms';
 
   interface Props {
     data: { next: string };
@@ -7,6 +8,7 @@
   }
 
   let { data, form }: Props = $props();
+  let signingIn = $state(false);
 </script>
 
 <svelte:head>
@@ -18,7 +20,20 @@
     <h1 class="text-2xl font-semibold tracking-tight">tidal-scrobbler</h1>
     <p class="mt-1 text-sm text-muted">Self-hosted playlist cleanup.</p>
 
-    <form method="POST" class="mt-8 space-y-4">
+    <form
+      method="POST"
+      class="mt-8 space-y-4"
+      use:enhance={() => {
+        signingIn = true;
+        return async ({ update }) => {
+          try {
+            await update();
+          } finally {
+            signingIn = false;
+          }
+        };
+      }}
+    >
       <input type="hidden" name="next" value={data.next} />
 
       <label class="block">
@@ -37,10 +52,16 @@
 
       <button
         type="submit"
-        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90"
+        disabled={signingIn}
+        class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <LogIn size={16} aria-hidden="true" />
-        Sign in
+        {#if signingIn}
+          <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
+          Signing in…
+        {:else}
+          <LogIn size={16} aria-hidden="true" />
+          Sign in
+        {/if}
       </button>
     </form>
   </div>

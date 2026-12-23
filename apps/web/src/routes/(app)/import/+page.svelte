@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowRight, LoaderCircle, Search } from '@lucide/svelte';
+  import { enhance } from '$app/forms';
   import JobProgress from '../../../lib/components/JobProgress.svelte';
   import type { JobView } from '../../../lib/job-types';
 
@@ -15,6 +16,7 @@
   let { data, form }: Props = $props();
 
   const running = $derived(data.job?.status === 'running');
+  let submitting = $state(false);
 </script>
 
 <svelte:head>
@@ -27,7 +29,22 @@
   with a single unambiguous match are added to the playlist; the rest land in the review queue.
 </p>
 
-<form method="POST" action="?/start" enctype="multipart/form-data" class="mt-8 space-y-4">
+<form
+  method="POST"
+  action="?/start"
+  enctype="multipart/form-data"
+  class="mt-8 space-y-4"
+  use:enhance={() => {
+    submitting = true;
+    return async ({ update }) => {
+      try {
+        await update();
+      } finally {
+        submitting = false;
+      }
+    };
+  }}
+>
   <label class="block">
     <span class="text-sm text-muted">Paste your list</span>
     <textarea
@@ -54,12 +71,12 @@
 
   <button
     type="submit"
-    disabled={running}
+    disabled={running || submitting}
     class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
   >
-    {#if running}
+    {#if running || submitting}
       <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
-      Searching…
+      {submitting && !running ? 'Starting…' : 'Searching…'}
     {:else}
       <Search size={16} aria-hidden="true" />
       Search on Tidal

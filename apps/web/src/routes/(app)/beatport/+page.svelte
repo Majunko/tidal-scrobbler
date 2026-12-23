@@ -9,6 +9,7 @@
     LoaderCircle,
     TriangleAlert,
   } from '@lucide/svelte';
+  import { enhance } from '$app/forms';
   import JobProgress from '../../../lib/components/JobProgress.svelte';
   import type { JobView } from '../../../lib/job-types';
 
@@ -26,6 +27,8 @@
   let { data, form }: Props = $props();
 
   const running = $derived(data.job?.status === 'running');
+  let savingLogin = $state(false);
+  let starting = $state(false);
 </script>
 
 <svelte:head>
@@ -79,7 +82,21 @@
       {data.configured ? 'Update login' : 'Add login'}
     </summary>
 
-    <form method="POST" action="?/credentials" class="mt-4 max-w-md space-y-4">
+    <form
+      method="POST"
+      action="?/credentials"
+      class="mt-4 max-w-md space-y-4"
+      use:enhance={() => {
+        savingLogin = true;
+        return async ({ update }) => {
+          try {
+            await update();
+          } finally {
+            savingLogin = false;
+          }
+        };
+      }}
+    >
       <label class="block">
         <span class="text-sm text-muted">Username or email</span>
         <input
@@ -104,10 +121,16 @@
 
       <button
         type="submit"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm transition hover:border-accent/40 hover:text-slate-200"
+        disabled={savingLogin}
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm transition hover:border-accent/40 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <KeyRound size={14} aria-hidden="true" />
-        Save login
+        {#if savingLogin}
+          <LoaderCircle size={14} class="animate-spin" aria-hidden="true" />
+          Saving…
+        {:else}
+          <KeyRound size={14} aria-hidden="true" />
+          Save login
+        {/if}
       </button>
     </form>
   </details>
@@ -123,7 +146,21 @@
     links are accepted; <code class="text-slate-300">#</code> starts a comment.
   </p>
 
-  <form method="POST" action="?/start" class="mt-4 space-y-4">
+  <form
+    method="POST"
+    action="?/start"
+    class="mt-4 space-y-4"
+    use:enhance={() => {
+      starting = true;
+      return async ({ update }) => {
+        try {
+          await update();
+        } finally {
+          starting = false;
+        }
+      };
+    }}
+  >
     <label class="block">
       <span class="sr-only">Beatport top-100 URLs</span>
       <textarea
@@ -136,12 +173,12 @@
 
     <button
       type="submit"
-      disabled={running || !data.configured}
+      disabled={running || starting || !data.configured}
       class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-medium text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
     >
-      {#if running}
+      {#if running || starting}
         <LoaderCircle size={16} class="animate-spin" aria-hidden="true" />
-        Running…
+        {starting && !running ? 'Starting…' : 'Running…'}
       {:else}
         <CloudDownload size={16} aria-hidden="true" />
         Fetch and import
